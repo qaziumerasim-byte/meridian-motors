@@ -498,6 +498,8 @@
   function pendingFor(marketplace, c) {
     var out = [];
     if (marketplace === 'olx') {
+      if (c.make) out.push('Make: ' + Q.displayCase(c.make));
+      if (c.model) out.push('Model: ' + Q.displayCase(c.model));
       if (c.city) out.push('City: ' + Q.cityName(c.city));
       if (c.budgetMin || c.budgetMax) out.push('Budget: ' + Q.moneyRange(c.budgetMin, c.budgetMax));
       if (c.yearFrom || c.yearTo) out.push('Model year: ' + Q.yearRange(c.yearFrom, c.yearTo));
@@ -506,7 +508,7 @@
     if (c.fuel && c.fuel !== 'Any') out.push('Fuel: ' + c.fuel);
     if (c.transmission && c.transmission !== 'Any') out.push('Transmission: ' + c.transmission);
     if (c.body && c.body !== 'Any') out.push('Body type: ' + c.body);
-    if (c.model && !c.make) out.push('Model: ' + Q.displayCase(c.model));
+    if (c.model && !c.make && marketplace !== 'olx') out.push('Model: ' + Q.displayCase(c.model));
     return out;
   }
 
@@ -596,7 +598,7 @@
 
       h('div', { className: 'notice', style: { marginTop: '18px' } },
         h('b', null, 'How these links work. '),
-        'QUA passes your filters to the marketplace using that site’s own search format. PakWheels accepts city, make, model, budget, year and mileage in the link; OLX accepts make only, so the rest is listed above for you to set there. QUA cannot guarantee how a marketplace applies a filter — check the filter bar when the page opens.'
+        'QUA passes your filters to the marketplace using that site’s own search format. PakWheels accepts city, make, model, budget, year and mileage in the link. OLX identifies makes and models by internal IDs that QUA cannot build reliably, so its link opens the cars category and every filter is listed above for you to set there. QUA cannot guarantee how a marketplace applies a filter — check the filter bar when the page opens.'
       ),
 
       h('div', { className: 'panel', style: { marginTop: '20px' } },

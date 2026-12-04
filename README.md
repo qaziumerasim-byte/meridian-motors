@@ -54,9 +54,12 @@ React 18.3.1 and ReactDOM are loaded from cdnjs; components are written with
 - **PakWheels** — path segments `ct_<city>/mk_<make>/md_<model>/`, with
   `pr_from`, `pr_to`, `yr_from`, `yr_to` and `ml_to` query parameters. These
   names come from PakWheels' own search form.
-- **OLX Pakistan** — `/cars_c84?filter=make_eq_<make>` only. OLX city filters
-  require numeric city IDs, and those are not reproduced here, so city, budget,
-  year and mileage are listed for the reader to set on OLX instead.
+- **OLX Pakistan** — `/cars_c84` only. OLX addresses makes and models by internal
+  IDs (Honda is `make_eq_cars-honda` while Toyota is `make_eq_toyota`, and models
+  look like `model_eq_cars-honda-10_and_city`), and city filters need geo IDs.
+  None of these can be derived from a name the reader types, and an unrecognised
+  filter value makes OLX show an empty results page. So the link carries no
+  filters and every filter is listed for the reader to set on OLX instead.
 
 Every result screen shows what was carried in the link and what still needs
 setting on the site, plus a copyable plain-text brief. QUA never implies that a

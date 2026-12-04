@@ -9,7 +9,10 @@
  * scraping listings:
  *   PakWheels  /used-cars/search/-/ct_<city>/mk_<make>/md_<model>/
  *              query: pr_from, pr_to, yr_from, yr_to, ml_to, ec_from, ec_to
- *   OLX        /cars_c84?filter=make_eq_<make>
+ *   OLX        /cars_c84 only — no filters in the URL. OLX addresses makes and
+ *              models by internal IDs (make_eq_cars-honda, model_eq_cars-honda-10_and_city)
+ *              that cannot be derived from a name, so the link stays on the cars
+ *              category and every filter is listed for the reader to set there.
  * Filters a marketplace does not reliably accept are NOT put in the URL;
  * QUA shows them in a copyable brief instead.
  */
@@ -118,14 +121,13 @@
   }
 
   /* ---------- OLX Pakistan ---------- */
-  function olxUrl(raw) {
-    var c = normalise(raw);
-    var base = 'https://www.olx.com.pk/cars_c84';
-    var filters = [];
-    if (c.make) filters.push('filter=make_eq_' + slug(c.make));
-    var query = filters.slice();
-    if (c.model && !c.make) query.push('q=' + encodeURIComponent(c.model));
-    return base + (query.length ? '?' + query.join('&') : '');
+  /* OLX identifies makes and models by internal IDs: Honda is make_eq_cars-honda
+     while Toyota is make_eq_toyota, and models look like model_eq_cars-honda-10_and_city.
+     None of that can be derived from a name the reader types, and a filter value
+     OLX does not recognise returns an empty results page. So the link carries no
+     filters and every filter is listed for the reader to set on OLX itself. */
+  function olxUrl() {
+    return 'https://www.olx.com.pk/cars_c84';
   }
 
   /* What each link actually carries, and what the reader must set on the site. */
@@ -134,7 +136,7 @@
     var pw = [];
     var olx = [];
     if (c.city) pw.push('City');
-    if (c.make) { pw.push('Make'); olx.push('Make'); }
+    if (c.make) pw.push('Make');
     if (c.make && c.model) pw.push('Model');
     if (c.budgetMin || c.budgetMax) pw.push('Budget');
     if (c.yearFrom || c.yearTo) pw.push('Year');
@@ -223,7 +225,7 @@
       id: 'olx',
       name: 'OLX Pakistan',
       tag: 'Classifieds with a wide private-seller base',
-      note: 'Make is passed in the link; set budget, year and mileage in OLX’s own filters.',
+      note: 'The link opens OLX’s cars category with no filters; set make, model, city and budget in OLX’s own filters.',
       url: olxUrl
     }
   ];
