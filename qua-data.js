@@ -9,12 +9,16 @@
  * scraping listings:
  *   PakWheels  /used-cars/search/-/ct_<city>/mk_<make>/md_<model>/
  *              query: pr_from, pr_to, yr_from, yr_to, ml_to, ec_from, ec_to
- *   OLX        /cars_c84 only — no filters in the URL. OLX addresses makes and
- *              models by internal IDs (make_eq_cars-honda, model_eq_cars-honda-10_and_city)
- *              that cannot be derived from a name, so the link stays on the cars
- *              category and every filter is listed for the reader to set there.
+ *   OLX        /<city>_<geo>/cars_c84/q-<make>-<model>?filter=<filters>
+ *              City is a path segment holding an OLX geo ID, so a city only goes
+ *              in the link when QUA holds the geo ID harvested from OLX itself.
+ *              Make uses make_eq_<id> from the same harvested list, and a make +
+ *              model pair also becomes the free-text /q- path segment.
+ *              Budget, year, mileage and transmission use OLX's own filter names
+ *              (price_min_/max_/between_, year_*, mileage_max_, transmission_eq_).
  * Filters a marketplace does not reliably accept are NOT put in the URL;
- * QUA shows them in a copyable brief instead.
+ * QUA shows them in a copyable brief instead. OLX silently ignores or empties a
+ * filter it does not recognise, so fuel and body type are never sent.
  */
 (function (window) {
   'use strict';
@@ -28,26 +32,28 @@
   }
 
   /* Cities QUA offers for the PakWheels city filter.
-     "slug" matches PakWheels' ct_ path segment. */
+     "slug" matches PakWheels' ct_ path segment.
+     "olxGeo" is OLX's own location ID, read from OLX's location links. A city
+     without one is never written into an OLX link. */
   var cities = [
-    { name: 'Any city', slug: '' },
-    { name: 'Karachi', slug: 'karachi' },
-    { name: 'Lahore', slug: 'lahore' },
-    { name: 'Islamabad', slug: 'islamabad' },
-    { name: 'Rawalpindi', slug: 'rawalpindi' },
-    { name: 'Faisalabad', slug: 'faisalabad' },
-    { name: 'Peshawar', slug: 'peshawar' },
-    { name: 'Multan', slug: 'multan' },
-    { name: 'Quetta', slug: 'quetta' },
-    { name: 'Hyderabad', slug: 'hyderabad' },
-    { name: 'Gujranwala', slug: 'gujranwala' },
-    { name: 'Sialkot', slug: 'sialkot' },
-    { name: 'Bahawalpur', slug: 'bahawalpur' },
-    { name: 'Sargodha', slug: 'sargodha' },
-    { name: 'Gujrat', slug: 'gujrat' },
-    { name: 'Abbottabad', slug: 'abbottabad' },
-    { name: 'Sahiwal', slug: 'sahiwal' },
-    { name: 'Sukkur', slug: 'sukkur' }
+    { name: 'Any city', slug: '', olxGeo: '' },
+    { name: 'Karachi', slug: 'karachi', olxGeo: 'g4060695' },
+    { name: 'Lahore', slug: 'lahore', olxGeo: 'g4060673' },
+    { name: 'Islamabad', slug: 'islamabad', olxGeo: 'g4060615' },
+    { name: 'Rawalpindi', slug: 'rawalpindi', olxGeo: 'g4060681' },
+    { name: 'Faisalabad', slug: 'faisalabad', olxGeo: 'g4060660' },
+    { name: 'Peshawar', slug: 'peshawar', olxGeo: 'g4060643' },
+    { name: 'Multan', slug: 'multan', olxGeo: 'g4060675' },
+    { name: 'Quetta', slug: 'quetta', olxGeo: 'g4060602' },
+    { name: 'Hyderabad', slug: 'hyderabad', olxGeo: 'g4060693' },
+    { name: 'Gujranwala', slug: 'gujranwala', olxGeo: 'g4060662' },
+    { name: 'Sialkot', slug: 'sialkot', olxGeo: 'g4060686' },
+    { name: 'Bahawalpur', slug: 'bahawalpur', olxGeo: 'g4060653' },
+    { name: 'Sargodha', slug: 'sargodha', olxGeo: 'g4060684' },
+    { name: 'Gujrat', slug: 'gujrat', olxGeo: 'g4060663' },
+    { name: 'Abbottabad', slug: 'abbottabad', olxGeo: 'g4060640' },
+    { name: 'Sahiwal', slug: 'sahiwal', olxGeo: 'g4060683' },
+    { name: 'Sukkur', slug: 'sukkur', olxGeo: 'g4060702' }
   ];
 
   var fuels = ['Any', 'Petrol', 'Diesel', 'Hybrid', 'Electric', 'CNG', 'LPG'];
@@ -121,13 +127,81 @@
   }
 
   /* ---------- OLX Pakistan ---------- */
-  /* OLX identifies makes and models by internal IDs: Honda is make_eq_cars-honda
-     while Toyota is make_eq_toyota, and models look like model_eq_cars-honda-10_and_city.
-     None of that can be derived from a name the reader types, and a filter value
-     OLX does not recognise returns an empty results page. So the link carries no
-     filters and every filter is listed for the reader to set on OLX itself. */
-  function olxUrl() {
-    return 'https://www.olx.com.pk/cars_c84';
+  /* OLX addresses a city by a geo ID and a make by an internal ID, and it does
+     not accept a value it does not recognise: an unknown make or geo ID simply
+     returns zero cars. So the link carries an ID only when it appears in the
+     lists below, which are copied from OLX's own location links and make filter.
+     A model is never turned into a catalogue ID; a make + model pair becomes the
+     free-text /q-<make>-<model> path segment instead, which OLX resolves itself. */
+  function olxCityGeo(name) {
+    var hit = cities.filter(function (c) { return c.slug && c.slug === slug(name); })[0];
+    return hit && hit.olxGeo ? hit.olxGeo : '';
+  }
+
+  /* Harvested from OLX's Cars > Make filter. The IDs are inconsistent on OLX's
+     side (honda is cars-honda, toyota is toyota), so they are listed verbatim. */
+  var olxMakeIds = [
+    'adam', 'audi', 'baic', 'bmw', 'byd', 'cars-honda', 'cars-isuzu', 'cars-other',
+    'cars-suzuki', 'cars-united', 'changan', 'chery', 'chevrolet', 'classic-antiques',
+    'daewoo', 'daihatsu', 'datsun', 'deepal', 'dfsk', 'dongfeng', 'faw', 'fiat', 'ford',
+    'gmc', 'gwm', 'haval', 'honri', 'hyundai', 'inverex', 'jac', 'jaecoo', 'jeep',
+    'jetour', 'kia', 'land-rover', 'lexus', 'mazda', 'mercedes', 'mg', 'mitsubishi',
+    'nissan', 'peugeot', 'prince', 'proton', 'range-rover', 'ssangyong', 'subaru',
+    'tesla', 'toyota', 'volkswagen'
+  ];
+
+  var olxMakes = (function () {
+    var map = {};
+    olxMakeIds.forEach(function (id) {
+      map[id.indexOf('cars-') === 0 ? id.slice(5) : id] = id;
+    });
+    map['mercedes-benz'] = 'mercedes';
+    return map;
+  })();
+
+  function olxMakeId(make) {
+    var key = slug(make);
+    return key && olxMakes.hasOwnProperty(key) ? olxMakes[key] : '';
+  }
+
+  function olxModelQuery(c) {
+    if (!c.make || !c.model) return '';
+    return slug(c.make) + '-' + slug(c.model);
+  }
+
+  function olxUrl(raw) {
+    var c = normalise(raw);
+    var geo = c.city ? olxCityGeo(c.city) : '';
+    var makeId = c.make ? olxMakeId(c.make) : '';
+    var model = olxModelQuery(c);
+
+    var path = 'https://www.olx.com.pk/';
+    if (geo) path += slug(cityName(c.city)) + '_' + geo + '/';
+    path += 'cars_c84';
+    if (model) path += '/q-' + model;
+
+    var filters = [];
+    if (makeId) filters.push('make_eq_' + makeId);
+    if (c.budgetMin && c.budgetMax) {
+      filters.push('price_between_' + parseInt(c.budgetMin, 10) + '_to_' + parseInt(c.budgetMax, 10));
+    } else if (c.budgetMin) {
+      filters.push('price_min_' + parseInt(c.budgetMin, 10));
+    } else if (c.budgetMax) {
+      filters.push('price_max_' + parseInt(c.budgetMax, 10));
+    }
+    if (c.yearFrom && c.yearTo) {
+      filters.push('year_between_' + parseInt(c.yearFrom, 10) + '_to_' + parseInt(c.yearTo, 10));
+    } else if (c.yearFrom) {
+      filters.push('year_min_' + parseInt(c.yearFrom, 10));
+    } else if (c.yearTo) {
+      filters.push('year_max_' + parseInt(c.yearTo, 10));
+    }
+    if (c.mileageMax) filters.push('mileage_max_' + parseInt(c.mileageMax, 10));
+    if (c.transmission !== 'Any') filters.push('transmission_eq_' + slug(c.transmission));
+
+    /* OLX separates the filters inside a single "filter" parameter with commas,
+       exactly as its own search emits them. */
+    return path + (filters.length ? '?filter=' + filters.join('%2C') : '');
   }
 
   /* What each link actually carries, and what the reader must set on the site. */
@@ -141,6 +215,15 @@
     if (c.budgetMin || c.budgetMax) pw.push('Budget');
     if (c.yearFrom || c.yearTo) pw.push('Year');
     if (c.mileageMax) pw.push('Maximum mileage');
+
+    if (c.city && olxCityGeo(c.city)) olx.push('City');
+    if (c.make && olxMakeId(c.make)) olx.push('Make');
+    if (olxModelQuery(c)) olx.push('Model');
+    if (c.budgetMin || c.budgetMax) olx.push('Budget');
+    if (c.yearFrom || c.yearTo) olx.push('Year');
+    if (c.mileageMax) olx.push('Maximum mileage');
+    if (c.transmission !== 'Any') olx.push('Transmission');
+
     return { pakwheels: pw, olx: olx };
   }
 
@@ -225,7 +308,7 @@
       id: 'olx',
       name: 'OLX Pakistan',
       tag: 'Classifieds with a wide private-seller base',
-      note: 'The link opens OLX’s cars category with no filters; set make, model, city and budget in OLX’s own filters.',
+      note: 'City, make, model, budget, year, mileage and transmission are passed in the link; set fuel and body type in OLX’s own filters.',
       url: olxUrl
     }
   ];
@@ -379,6 +462,9 @@
     displayCase: displayCase,
     pakwheelsUrl: pakwheelsUrl,
     olxUrl: olxUrl,
+    olxCityGeo: olxCityGeo,
+    olxMakeId: olxMakeId,
+    olxModelQuery: olxModelQuery,
     carried: carried,
     pending: pending,
     summarise: summarise,
