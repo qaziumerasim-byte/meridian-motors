@@ -1,0 +1,7 @@
+# Local working files, not part of the published site
+backups/
+artifacts/
+
+# OS noise
+.DS_Store
+Thumbs.db

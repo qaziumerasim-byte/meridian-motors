@@ -1,6 +1,39 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Meridian Motors – Premium Cars in Pakistan</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css"></head>
-<body><div id="root"></div>
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QUA — Your Journey to the Right Car Starts Here</title>
+<meta name="description" content="QUA is a free car discovery platform for Pakistan. Set your budget and requirements, compare up to four cars side by side, and open matching searches on PakWheels and OLX Pakistan. QUA hosts no listings and sells no cars.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="QUA — Your Journey to the Right Car Starts Here">
+<meta property="og:description" content="Set your requirements, compare cars side by side, and continue your search on PakWheels or OLX Pakistan. QUA is a discovery platform, not a dealership.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>
+/* Apply the saved theme before first paint so there is no flash. */
+(function () {
+  try {
+    var saved = localStorage.getItem('qua_theme');
+    var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', saved || (dark ? 'dark' : 'light'));
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'light');
+  }
+})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main" onclick="var m=document.getElementById('main');if(m){event.preventDefault();m.focus();}">Skip to content</a>
+<div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="images.js"></script><script src="app.js"></script></body></html>
+<script src="qua-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

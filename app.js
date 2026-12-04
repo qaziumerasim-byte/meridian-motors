@@ -1,188 +1,1200 @@
+/* ==========================================================================
+   QUA — Your journey to the right car starts here.
 
-const {useState,useEffect,useMemo}=React,h=React.createElement;
-// brand|model|variant|year|price(lakh, ESTIMATE)|body|fuel|trans|cc|hp|km|colour|status O=official I=imported D=discontinued|featured
-const RAW=`Toyota|Corolla Altis|X 1.6 CVT|2025|68|Sedan|Petrol|Automatic|1600|121|0|White|O|1
-Toyota|Corolla Cross|Hybrid HEV X|2024|84|SUV|Hybrid|Automatic|1800|120|4000|Silver|O|1
-Toyota|Yaris|ATIV X 1.5 CVT|2023|46|Sedan|Petrol|Automatic|1500|107|21000|Grey|D|0
-Toyota|Fortuner|Sigma 4 2.8D|2024|130|SUV|Diesel|Automatic|2755|201|0|White|O|1
-Toyota|Hilux|Revo GR-S 2.8D|2024|98|Pickup|Diesel|Automatic|2755|201|0|Black|O|0
-Toyota|Land Cruiser Prado|TX-L 2.7|2018|250|SUV|Petrol|Automatic|2694|161|58000|Black|I|1
-Honda|Civic|RS Turbo|2026|101|Sedan|Petrol|CVT|1500|176|0|Grey|O|1|s3
-Honda|City|Aspire 1.5 CVT|2026|60.69|Sedan|Petrol|CVT|1500|119|0|Silver|O|0|s2
-Honda|HR-V|e:HEV|2026|92.99|SUV|Hybrid|CVT|1500|131|0|White|O|0|s1
-Honda|BR-V|S 1.5|2024|52|SUV|Petrol|CVT|1500|119|0|Red|O|0
-Suzuki|Jimny|1.5 AllGrip|2022|88|SUV|Petrol|Manual|1462|102|12000|Green|I|0
-Kia|Sportage|Alpha 2.0|2024|72|SUV|Petrol|Automatic|1998|154|0|White|O|1
-Kia|Stonic|EX+ 1.4|2024|43|SUV|Petrol|Automatic|1368|93|0|Blue|O|0
-Hyundai|Tucson|Ultimate AWD|2024|85|SUV|Petrol|Automatic|1999|155|0|Black|O|0
-Hyundai|Elantra|Hybrid|2023|58|Sedan|Hybrid|Automatic|1580|139|9000|Silver|O|0
-Hyundai|Sonata|2.0 Turbo|2024|68|Sedan|Petrol|Automatic|1998|180|0|Grey|O|0
-Haval|H6|HEV|2024|90|SUV|Hybrid|Automatic|1500|240|0|White|O|1
-Haval|Jolion|HEV|2024|62|SUV|Hybrid|Automatic|1500|187|0|Blue|O|0
-MG|HS|Trophy 1.5T|2024|68|SUV|Petrol|Automatic|1490|162|0|Red|O|0
-MG|ZS EV|Long Range|2023|56|SUV|Electric|Automatic|0|174|14000|White|O|0
-Changan|Oshan X7|FutureSense|2024|55|SUV|Petrol|Automatic|1498|188|0|Silver|O|0
-BYD|Atto 3|Extended Range|2023|95|SUV|Electric|Automatic|0|201|8000|Grey|O|1
-BYD|Seal|Premium AWD|2024|135|Sedan|Electric|Automatic|0|308|0|Blue|O|1
-Audi|A4|35 TFSI|2019|95|Sedan|Petrol|Automatic|1984|150|42000|Black|I|0
-Audi|Q5|45 TFSI quattro|2021|280|SUV|Petrol|Automatic|1984|261|36000|Grey|I|0
-Audi|e-tron GT|quattro|2022|450|Sedan|Electric|Automatic|0|523|18000|Grey|I|1
-BMW|3 Series|330i M Sport|2020|220|Sedan|Petrol|Automatic|1998|255|47000|White|I|1
-BMW|X5|xDrive40i|2021|420|SUV|Petrol|Automatic|2998|335|39000|Black|I|0
-BMW|i4|eDrive40|2022|380|Sedan|Electric|Automatic|0|335|22000|Blue|I|0
-Mercedes-Benz|C-Class|C200 AMG Line|2021|245|Sedan|Petrol|Automatic|1496|204|31000|Silver|I|1
-Mercedes-Benz|GLC|300 4MATIC|2021|330|SUV|Petrol|Automatic|1991|258|34000|White|I|0
-Lexus|NX|300h|2019|195|SUV|Hybrid|Automatic|2494|194|52000|Grey|I|0
-Lexus|RX|350 F Sport|2019|285|SUV|Petrol|Automatic|3456|295|49000|Black|I|0
-Lexus|LX|570|2018|500|SUV|Petrol|Automatic|5663|383|61000|White|I|1
-Porsche|Macan|2.0 Turbo|2020|400|SUV|Petrol|Automatic|1984|248|33000|Grey|I|0
-Land Rover|Defender|110 P400|2021|470|SUV|Petrol|Automatic|2996|395|28000|Green|I|1
-Land Rover|Range Rover Evoque|P250 R-Dynamic|2020|270|SUV|Petrol|Automatic|1997|247|40000|White|I|0
-Honda|Civic|Oriel 1.5 Turbo|2026|88.34|Sedan|Petrol|CVT|1500|176|0|Silver|O|0|s3
-Honda|City|1.2L CVT|2026|47.37|Sedan|Petrol|CVT|1199|89|0|White|O|0|s2
-Toyota|Corolla Altis|Grande X 1.8|2025|78|Sedan|Petrol|Automatic|1798|138|0|Black|O|0
-Toyota|Corolla Cross|1.8 Petrol|2024|70|SUV|Petrol|Automatic|1798|138|0|Grey|O|0
-Toyota|Fortuner|Legender 2.8D|2024|155|SUV|Diesel|Automatic|2755|201|0|Black|O|0
-Toyota|Harrier|Z 2.0|2020|98|SUV|Petrol|Automatic|1986|171|45000|White|I|0
-Honda|Vezel|Hybrid Z|2020|60|SUV|Hybrid|Automatic|1496|130|52000|Silver|I|0
-Hyundai|Santa Fe|Hybrid 1.6T|2025|150|SUV|Hybrid|Automatic|1598|215|0|Grey|O|0
-Kia|Sportage|L HEV|2026|95|SUV|Hybrid|Automatic|1598|227|0|Blue|O|0
-Kia|Sorento|HEV|2026|120|SUV|Hybrid|Automatic|1598|230|0|Black|O|0
-Jaecoo|J7|PHEV|2026|80|SUV|Hybrid|Automatic|1500|245|0|White|O|0
-MG|HS|PHEV|2025|85|SUV|Hybrid|Automatic|1490|258|0|Silver|O|0
-BYD|Sealion 6|DM-i|2025|82|SUV|Hybrid|Automatic|1500|321|0|Grey|O|0
-Hyundai|Ioniq 5|RWD Long Range|2023|110|SUV|Electric|Automatic|0|214|16000|White|I|0
-BMW|X3|xDrive30i|2021|270|SUV|Petrol|Automatic|1998|248|38000|Grey|I|0
-Mercedes-Benz|A-Class|A200 Sedan|2020|160|Sedan|Petrol|Automatic|1332|161|44000|Black|I|0
-Audi|Q3|35 TFSI|2021|150|SUV|Petrol|Automatic|1395|150|35000|Silver|I|0
-Porsche|Cayenne|3.0 V6|2019|350|SUV|Petrol|Automatic|2995|335|55000|Black|I|0
-Land Rover|Discovery Sport|P250 SE|2020|260|SUV|Petrol|Automatic|1997|247|41000|Grey|I|0
-Lexus|ES|300h|2019|205|Sedan|Hybrid|Automatic|2487|215|48000|Silver|I|0`;
-const ST={O:"Official PK",I:"Imported used",D:"Discontinued"};
-const SRCS={s1:["DailyPakistan, 26 Sep 2026","https://en.dailypakistan.com.pk/26-Sep-2026/honda-hr-v-ehev-toyota-corolla-cross-new-prices-in-pakistan-after-gst-cut"],s2:["DailyPakistan, 13 Jul 2026","https://en.dailypakistan.com.pk/13-Jul-2026/new-honda-car-prices-in-pakistan-after-tax-revision"],s3:["DailyPakistan Honda Civic price list (date not shown)","https://en.dailypakistan.com.pk/?p=332728"]};
-const CARS=RAW.split("\n").map((l,i)=>{const p=l.split("|");return{id:i+1,brand:p[0],model:p[1],variant:p[2],year:+p[3],price:+p[4],body:p[5],fuel:p[6],trans:p[7],cc:+p[8],hp:+p[9],km:+p[10],color:p[11],st:p[12],feat:p[13]==="1",src:p[14]||""}});
-const name=c=>c.brand+" "+c.model, full=c=>c.year+" "+name(c)+" "+c.variant;
-const fmt=l=>l>=100?"Rs. "+(l/100).toFixed(2).replace(/\.?0+$/,"")+" Crore":"Rs. "+l+" Lakh";
-const uniq=a=>[...new Set(a)].sort();
-const BRANDS=uniq(CARS.map(c=>c.brand)),BODIES=uniq(CARS.map(c=>c.body)),FUELS=uniq(CARS.map(c=>c.fuel)),TRANS=uniq(CARS.map(c=>c.trans)),YEARS=uniq(CARS.map(c=>c.year));
-const F0={q:"",brand:"",model:"",min:"",max:"",year:"",body:"",fuel:"",trans:"",cc:"",hp:"",km:"",st:""};
-const CCR={a:["Electric (no engine)",0,0],b:["Up to 1500 cc",1,1500],c:["1501–2000 cc",1501,2000],d:["2001–3000 cc",2001,3000],e:["Above 3000 cc",3001,99999]};
-const COL={White:"#eceae6",Black:"#26282b",Silver:"#b9bdc3",Grey:"#6f747b",Blue:"#2c4a7a",Red:"#8b2a2a",Green:"#2f5b46"};
-const MODS=b=>uniq(CARS.filter(c=>!b||c.brand===b).map(c=>c.model));
-function apply(f,list){const q=f.q.toLowerCase();return list.filter(c=>{if(q&&!(name(c)+" "+c.variant).toLowerCase().includes(q))return false;
-if(f.brand&&c.brand!==f.brand)return false;if(f.model&&c.model!==f.model)return false;if(f.min&&c.price<+f.min)return false;if(f.max&&c.price>+f.max)return false;
-if(f.year&&c.year<+f.year)return false;if(f.body&&c.body!==f.body)return false;if(f.fuel&&c.fuel!==f.fuel)return false;if(f.trans&&c.trans!==f.trans)return false;
-if(f.cc){const r=CCR[f.cc];if(c.cc<r[1]||c.cc>r[2])return false}if(f.hp&&c.hp<+f.hp)return false;if(f.km!==""&&c.km>+f.km)return false;if(f.st&&c.st!==f.st)return false;return true})}
-const SORTS={pa:["Price: Low to High",(a,b)=>a.price-b.price],pd:["Price: High to Low",(a,b)=>b.price-a.price],yn:["Newest model year",(a,b)=>b.year-a.year],yo:["Oldest model year",(a,b)=>a.year-b.year],hp:["Highest horsepower",(a,b)=>b.hp-a.hp],km:["Lowest mileage",(a,b)=>a.km-b.km],az:["Alphabetical A–Z",(a,b)=>full(a).slice(5).localeCompare(full(b).slice(5))]};
-function useLS(k,d){const[v,s]=useState(()=>{try{const x=localStorage.getItem(k);return x?JSON.parse(x):d}catch(e){return d}});useEffect(()=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},[v]);return[v,s]}
-const Ico=({d,s=18})=>h("svg",{width:s,height:s,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true},h("path",{d}));
-const P={heart:"M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.7 0-3 .8-4.500 2.500C10.500 3.800 9.200 3 7.500 3A5.500 5.500 0 0 0 2 8.500c0 2.300 1.500 4 3 5.500l7 7Z",up:"m18 15-6-6-6 6",x:"M18 6 6 18M6 6l12 12",share:"M4 12v8h16v-8M16 6l-4-4-4 4M12 2v13",wa:"M21 12a9 9 0 0 1-13.400 7.800L3 21l1.300-4.400A9 9 0 1 1 21 12Z",menu:"M3 6h18M3 12h18M3 18h18"};
-// Photo component: reads URLs from window.CAR_IMAGES (images.js). Falls back to a plain notice panel, never a drawing.
-function photoFor(c,view){const M=window.CAR_IMAGES||{},k=view==="cabin"?"interior":view,a=M[[c.brand,c.model,c.variant,c.year].join("|")]||{},b=M[c.brand+"|"+c.model]||{};return{src:a[k]||b[k]||"",credit:a["credit_"+k]||b["credit_"+k]||a.credit||b.credit||""}}
-function Img({c,view="front",cap=true}){const p=photoFor(c,view),[bad,setBad]=useState(false);useEffect(()=>{setBad(false)},[p.src]);const ok=p.src&&!bad;
-return h("div",{className:"im"},ok?h("img",{src:p.src,alt:name(c)+" "+view+" view",loading:"lazy",referrerPolicy:"no-referrer",onError:()=>setBad(true)}):h("div",{className:"ph",role:"img","aria-label":"Photograph not available for "+name(c)},h("b",null,name(c)),h("span",null,"Photograph not available")),cap&&ok&&p.credit&&h("span",{className:"cap"},p.credit))}
-function Card({c,S,go}){const fv=S.favs.includes(c.id),cp=S.cmp.includes(c.id);
-return h("article",{className:"card"},h("div",{style:{position:"relative"},onClick:()=>go("car-"+c.id)},h(Img,{c}),h("span",{className:"bd "+c.st},ST[c.st]),
-h("button",{className:"ic"+(fv?" on":""),"aria-label":fv?"Remove from favourites":"Add to favourites","aria-pressed":fv,onClick:e=>{e.stopPropagation();S.togF(c.id)}},h(Ico,{d:P.heart}))),
-h("div",{className:"cb"},h("a",{href:"#car-"+c.id,style:{fontWeight:600}},name(c)),h("span",{className:"mu"},c.variant+" · "+c.year),h("span",{className:"pr"},fmt(c.price)),h("span",{className:"est"},c.src?"Reported ex-factory price · see source":"Estimated reference price · Sample listing"),
-h("div",{className:"spg"},[[c.hp+" hp","Power"],[c.fuel,"Fuel"],[c.km?(c.km/1000)+"k km":"New","Mileage"]].map(a=>h("div",{key:a[1]},h("b",null,a[0]),h("span",null,a[1])))),h("span",{className:"mu"},c.trans+" · "+(c.cc?c.cc+" cc":"Electric motor")),
-h("div",{className:"row",style:{marginTop:"auto",paddingTop:8}},h("button",{className:"btn o sm",onClick:()=>go("car-"+c.id)},"View details"),h("button",{className:"btn o sm","aria-pressed":cp,onClick:()=>S.togC(c.id)},cp?"Remove compare":"Compare"))))}
-const Grid=({list,S,go})=>h("div",{className:"grid"},list.map(c=>h(Card,{key:c.id,c,S,go})));
-const Sec=({t,sub,children,act})=>h("section",{className:"sec"},h("div",{className:"w"},h("div",{className:"row sp",style:{marginBottom:18,alignItems:"flex-end"}},h("div",null,h("h2",null,t),sub&&h("div",{className:"mu"},sub)),act),children));
-function Search({onPick,dark}){const[q,setQ]=useState(""),[o,setO]=useState(false);
-const sg=useMemo(()=>{if(!q)return[];const s=q.toLowerCase();return uniq(CARS.map(name)).filter(n=>n.toLowerCase().includes(s)).slice(0,6)},[q]);
-return h("div",{className:"sb"},h("input",{value:q,placeholder:"Search brand or model, e.g. Corolla, BYD","aria-label":"Search cars",onChange:e=>{setQ(e.target.value);setO(true)},onKeyDown:e=>{if(e.key==="Enter"){setO(false);onPick(q)}},onBlur:()=>setTimeout(()=>setO(false),150)}),
-o&&sg.length>0&&h("div",{className:"sug",role:"listbox"},sg.map(n=>h("button",{key:n,onMouseDown:()=>{setQ(n);onPick(n)}},n))))}
-function Home({S,go,setF}){const[hb,sB]=useState(""),[hm,sM]=useState("");const bud=[["Under Rs. 60 Lakh",0,60],["Rs. 60 – 100 Lakh",60,100],["Rs. 1 – 2 Crore",100,200],["Rs. 2 – 5 Crore",200,500]];
-const to=f=>{setF({...F0,...f});go("explore")};
-return h("div",null,h("div",{className:"hero"},h("div",{className:"w g"},h("div",null,h("h1",null,"Find the right car in Pakistan, from Rs. 40 Lakh to Rs. 5 Crore"),h("p",null,"Browse officially sold models and imported used vehicles side by side, with the market status clearly marked on every listing."),h("div",{className:"stats"},[[CARS.length,"Sample listings"],[BRANDS.length,"Brands"],["Rs. 40L–5Cr","Price range"]].map(a=>h("div",{key:a[1]},h("b",null,a[0]),h("span",null,a[1])))),
-h(Search,{onPick:q=>to({q})}),h("div",{className:"qs"},h("select",{"aria-label":"Brand",value:hb,onChange:e=>sB(e.target.value)},h("option",{value:""},"Any brand"),BRANDS.map(b=>h("option",{key:b},b))),
-h("select",{"aria-label":"Budget",value:hm,onChange:e=>sM(e.target.value)},h("option",{value:""},"Any budget"),bud.map((b,i)=>h("option",{key:i,value:i},b[0]))),
-h("button",{className:"btn",onClick:()=>to({brand:hb,...(hm!==""?{min:bud[hm][1]||"",max:bud[hm][2]}:{})})},"Search"))),
-h("div",{className:"stage"},h(Img,{c:CARS[27],cap:false}),null))),
-h(Sec,{t:"Featured vehicles",act:h("button",{className:"btn o sm",onClick:()=>go("explore")},"Explore all cars")},h(Grid,{list:CARS.filter(c=>c.feat).slice(0,8),S,go})),
-h("div",{style:{background:"var(--sf)"}},h(Sec,{t:"Cars by budget"},h("div",{className:"pills"},bud.map(b=>h("button",{key:b[0],className:"pill",onClick:()=>to({min:b[1]||"",max:b[2]})},h("h3",null,b[0]),h("span",{className:"mu"},apply({...F0,min:b[1]||"",max:b[2]},CARS).length+" listings")))))),
-h(Sec,{t:"Popular brands"},h("div",{className:"pills"},BRANDS.map(b=>h("button",{key:b,className:"pill",onClick:()=>to({brand:b})},h("b",null,b),h("div",{className:"mu"},CARS.filter(c=>c.brand===b).length+" listed"))))),
-h("div",{style:{background:"var(--sf)"}},h(Sec,{t:"Cars by body type"},h("div",{className:"pills"},BODIES.map(b=>h("button",{key:b,className:"pill",onClick:()=>to({body:b})},h("h3",null,b),h("span",{className:"mu"},CARS.filter(c=>c.body===b).length+" listings")))))),
-h(Sec,{t:"Electric and hybrid",act:h("button",{className:"btn o sm",onClick:()=>to({fuel:"Electric"})},"Electric only")},h(Grid,{list:CARS.filter(c=>c.fuel!=="Petrol"&&c.fuel!=="Diesel").slice(0,4),S,go})),
-h(Sec,{t:"Luxury collection",sub:"Rs. 2.5 Crore and above"},h(Grid,{list:CARS.filter(c=>c.price>=250).slice(0,4),S,go})),
-h(Sec,{t:"Latest additions"},h(Grid,{list:CARS.slice(-4).reverse(),S,go})),
-S.recent.length>0&&h(Sec,{t:"Recently viewed"},h(Grid,{list:S.recent.map(i=>CARS.find(c=>c.id===i)).filter(Boolean).slice(0,4),S,go})),
-h("div",{style:{background:"var(--sf)"}},h(Sec,{t:"Why choose Meridian"},h("div",{className:"pills"},[["Clear market status","Every listing is marked Official PK, Imported used or Discontinued."],["Honest pricing","All prices are estimated reference prices, never presented as live asking prices."],["Side-by-side compare","Put up to three cars next to each other and see the differences."],["Saved on your device","Favourites and comparisons stay in this browser."]].map(a=>h("div",{key:a[0],className:"pill"},h("h3",null,a[0]),h("div",{className:"mu"},a[1])))))),
-h(Sec,{t:"What buyers say",sub:"Illustrative examples only – not real customer reviews."},h("div",{className:"pills"},[["“Comparing the hybrids in one table saved me an afternoon.”","Sample buyer, Lahore"],["“I could see straight away which cars were imported.”","Sample buyer, Karachi"],["“Filters made a Rs. 1 Crore budget easy to work with.”","Sample buyer, Islamabad"]].map(a=>h("div",{key:a[0],className:"pill"},a[0],h("div",{className:"mu",style:{marginTop:8}},a[1]))))),
-h(Newsletter))}
-function Newsletter(){const[e,sE]=useState(""),[d,sD]=useState(""),[er,sEr]=useState("");
-return h("div",{className:"nlb"},h("div",{className:"w",style:{padding:"56px 24px"}},h("h2",null,"Get new listings by email"),h("p",{style:{color:"#b9bdc3"}},"Demo form: nothing is sent or stored."),
-d?h("div",{role:"status"},d):h("div",null,h("div",{className:"nl"},h("input",{type:"email",value:e,"aria-label":"Email",placeholder:"you@example.com",onChange:x=>sE(x.target.value)}),h("button",{className:"btn",onClick:()=>{/^\S+@\S+\.\S+$/.test(e)?(sD("Thanks. This is a demo, so no subscription was created."),sEr("")):sEr("Enter a valid email address.")}},"Subscribe")),er&&h("div",{className:"err",style:{color:"#e99"}},er))))}
-function Filters({f,setF,onApply,onClear,open,close}){const u=(k,v)=>setF(p=>({...p,[k]:v,...(k==="brand"?{model:""}:{})}));
-const S=(k,l,opts,lab)=>h("label",null,l,h("select",{value:f[k],onChange:e=>u(k,e.target.value)},h("option",{value:""},"Any"),opts.map(o=>Array.isArray(o)?h("option",{key:o[0],value:o[0]},o[1]):h("option",{key:o,value:o},o))));
-return h("aside",{className:"fp"+(open?" open":""),"aria-label":"Filters"},h("div",{className:"row sp"},h("h3",null,"Filters"),h("button",{className:"fb btn o sm",onClick:close,"aria-label":"Close filters"},h(Ico,{d:P.x}))),
-h("label",null,"Search",h("input",{type:"search",placeholder:"Brand, model or variant",value:f.q,onChange:e=>u("q",e.target.value),onKeyDown:e=>{if(e.key==="Enter")onApply()}})),S("brand","Brand",BRANDS),S("model","Model",MODS(f.brand)),
-h("div",{className:"row"},h("label",null,"Min price (Lakh)",h("input",{type:"number",min:0,value:f.min,onChange:e=>u("min",e.target.value)})),h("label",null,"Max price (Lakh)",h("input",{type:"number",min:0,value:f.max,onChange:e=>u("max",e.target.value)}))),
-S("year","Model year from",YEARS.map(y=>y).reverse()),S("body","Body type",BODIES),S("fuel","Fuel type",FUELS),S("trans","Transmission",TRANS),
-S("cc","Engine capacity",Object.entries(CCR).map(([k,v])=>[k,v[0]])),S("hp","Minimum horsepower",[[100,"100+ hp"],[150,"150+ hp"],[200,"200+ hp"],[300,"300+ hp"]]),
-S("km","Maximum mileage",[[0,"New (0 km)"],[20000,"Up to 20,000 km"],[40000,"Up to 40,000 km"],[60000,"Up to 60,000 km"]]),S("st","Market status",Object.entries(ST)),
-h("button",{className:"btn",onClick:onApply},"Apply filters"),h("button",{className:"btn o",onClick:onClear},"Clear all filters"))}
-function Explore({S,go,flt,setF,onlyFav}){const[d,setD]=useState(flt),[so,setSo]=useState("pa"),[dr,setDr]=useState(false),[ld,setLd]=useState(true);
-useEffect(()=>{setD(flt)},[flt]);useEffect(()=>{document.body.style.overflow=dr?"hidden":"";const k=e=>{if(e.key==="Escape")setDr(false)};addEventListener("keydown",k);return()=>{document.body.style.overflow="";removeEventListener("keydown",k)}},[dr]);useEffect(()=>{setLd(true);const t=setTimeout(()=>setLd(false),350);return()=>clearTimeout(t)},[flt,so,onlyFav]);
-const list=useMemo(()=>apply(flt,onlyFav?CARS.filter(c=>S.favs.includes(c.id)):CARS).sort(SORTS[so][1]),[flt,so,onlyFav,S.favs]);
-const L={q:"Search",brand:"Brand",model:"Model",min:"Min Rs. ",max:"Max Rs. ",year:"From ",body:"",fuel:"",trans:"",cc:"",hp:"HP ≥ ",km:"Km ≤ ",st:""};
-const chips=Object.entries(flt).filter(([k,v])=>v!=="").map(([k,v])=>[k,(L[k]&&k!=="q"?L[k]+" ":k==="q"?"“":"")+(k==="cc"?CCR[v][0]:k==="st"?ST[v]:k==="min"||k==="max"?v+" Lakh":v)+(k==="q"?"”":"")]);
-return h("div",{className:"w sec"},h("h2",null,onlyFav?"Your favourites":"Explore cars"),
-h("div",{className:"lay",style:{marginTop:16}},h(Filters,{f:d,setF:setD,open:dr,close:()=>setDr(false),onApply:()=>{setF(d);setDr(false)},onClear:()=>{setD(F0);setF(F0);setDr(false)}}),dr&&h("div",{className:"sc",onClick:()=>setDr(false)}),
-h("div",null,h("div",{className:"tb"},h("div",{role:"status"},h("b",null,list.length)," matching "+(list.length===1?"vehicle":"vehicles")),h("div",{className:"row"},h("button",{className:"fb btn o sm",onClick:()=>setDr(true)},"Filters"),h("label",{className:"mu"},"Sort ",h("select",{value:so,onChange:e=>setSo(e.target.value)},Object.entries(SORTS).map(([k,v])=>h("option",{key:k,value:k},v[0])))))),
-chips.length>0&&h("div",{className:"chips",style:{marginBottom:14}},chips.map(([k,t])=>h("span",{key:k,className:"chip"},t,h("button",{"aria-label":"Remove filter "+t,onClick:()=>setF({...flt,[k]:"",...(k==="brand"?{model:""}:{})})},"×")))),
-ld?h("div",{className:"grid"},[1,2,3].map(i=>h("div",{key:i,className:"sk"}))):list.length?h(Grid,{list,S,go}):h("div",{className:"em"},h("h3",null,onlyFav?"No favourites yet":"No cars match these filters"),h("p",{className:"mu"},onlyFav?"Tap the heart on any car to save it here.":"Widen the price range or remove a filter."),h("button",{className:"btn",onClick:()=>{setF(F0);setD(F0)}},"Clear all filters")))))}
-function Detail({id,S,go}){const c=CARS.find(x=>x.id===id),[v,sV]=useState("front");useEffect(()=>{if(c)S.view(c.id)},[id]);
-if(!c)return h("div",{className:"w sec"},h("div",{className:"em"},h("h3",null,"Vehicle not found"),h("p",{className:"mu"},"This listing does not exist or was removed."),h("button",{className:"btn",onClick:()=>go("explore")},"Back to all cars")));
-const fv=S.favs.includes(c.id),msg="Hello, I am interested in the "+full(c)+" listed on Meridian Motors at "+fmt(c.price)+(c.src?" (reported price, please confirm). ":" (estimated reference price). ")+"Is it available?";
-const share=async()=>{const u=location.href;try{if(navigator.share){await navigator.share({title:full(c),url:u});return}}catch(e){if(e&&e.name==="AbortError")return}
-try{await navigator.clipboard.writeText(u);S.toast("Link copied");return}catch(e){}
-try{const t=document.createElement("textarea");t.value=u;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();const ok=document.execCommand("copy");document.body.removeChild(t);S.toast(ok?"Link copied":"Copy the link from the address bar")}catch(e){S.toast("Copy the link from the address bar")}};
-const sim=CARS.filter(x=>x.id!==c.id&&x.body===c.body&&Math.abs(x.price-c.price)<=c.price*.35).slice(0,3),rel=CARS.filter(x=>x.id!==c.id&&x.brand===c.brand&&!sim.includes(x)).slice(0,3);
-const pc=[c.fuel==="Electric"?"No petrol or diesel costs":c.fuel==="Hybrid"?"Hybrid powertrain":c.hp>=250?"High power output":"Everyday practicality",c.km===0?"Zero mileage listing":"Pre-owned: check service history"],cn=[c.st==="I"?"Imported: parts and service depend on specialists":c.st==="D"?"Model discontinued in Pakistan":"Verify variant pricing with the official dealer",c.fuel==="Electric"?"Check charging access and battery warranty":"Verify exact specifications before buying"];
-const R=[["Brand",c.brand],["Model",c.model],["Variant",c.variant],["Model year",c.year],["Body type",c.body],["Fuel type",c.fuel],["Transmission",c.trans],["Engine capacity",c.cc?c.cc+" cc":"Electric motor"],["Horsepower",c.hp+" hp (sample value)"],["Mileage",c.km?c.km.toLocaleString()+" km":"0 km (new)"],["Exterior colour",c.color],["Market status",ST[c.st]]];
-return h("div",{className:"w sec"},h("button",{className:"btn o sm",onClick:()=>go("explore")},"Back to cars"),h("div",{className:"det",style:{marginTop:14}},
-h("div",null,h(Img,{c,view:v}),h("div",{className:"th"},["front","rear","side","interior"].map(x=>h("button",{key:x,className:v===x?"on":"","aria-label":x+" view",onClick:()=>sV(x)},h(Img,{c,view:x,cap:false}))))),
-h("div",{className:"pan"},h("span",{className:"chip",style:{width:"fit-content"}},ST[c.st]),h("h2",null,name(c)),h("div",{className:"mu"},c.variant+" · "+c.year),h("div",{style:{fontSize:26,fontWeight:600}},fmt(c.price)),c.src?h("div",{className:"est"},"Reported ex-factory price (not on-road) from ",h("a",{href:SRCS[c.src][1],target:"_blank",rel:"noopener",style:{textDecoration:"underline"}},SRCS[c.src][0]),". Prices change often; confirm with the distributor."):h("div",{className:"est"},"Estimated reference price. Sample listing, not a live asking price."),
-h("div",{className:"row",style:{flexWrap:"wrap"}},h("a",{className:"btn",href:"https://wa.me/?text="+encodeURIComponent(msg),target:"_blank",rel:"noopener"},"WhatsApp inquiry"),h("button",{className:"btn o",onClick:()=>go("contact")},"Contact us"),h("button",{className:"btn o","aria-pressed":fv,onClick:()=>S.togF(c.id)},fv?"Saved":"Add to favourites"),h("button",{className:"btn o",onClick:share},"Share"),h("button",{className:"btn o",onClick:()=>S.togC(c.id)},S.cmp.includes(c.id)?"Remove compare":"Compare")),
-h("div",{className:"note"},"Photographs are shown only where a source has been added and may not match this exact variant or year. Specifications are sample values and are not verified. Confirm with an official dealer."))),
-h("div",{className:"det",style:{marginTop:30}},h("div",{className:"ov"},h("h3",{style:{marginBottom:8}},"Specifications"),h("table",{className:"tbl"},h("tbody",null,R.map(r=>h("tr",{key:r[0]},h("th",null,r[0]),h("td",null,r[1])))))),
-h("div",null,h("h3",{style:{marginBottom:8}},"Overview"),h("p",null,full(c)+" is shown as a sample listing in the "+c.body.toLowerCase()+" segment. Market status: "+ST[c.st]+"."),h("p",{className:"mu"},"Detailed features (interior, exterior, safety, infotainment, comfort, dimensions and fuel economy) are not shown because they have not been verified for this variant."),
-h("h3",null,"Pros"),h("ul",null,pc.map(x=>h("li",{key:x},x))),h("h3",null,"Cons"),h("ul",null,cn.map(x=>h("li",{key:x},x))),h("p",{className:"mu"},"Available colour in this listing: "+c.color))),
-sim.length>0&&h(Sec,{t:"Similar vehicles"},h(Grid,{list:sim,S,go})),rel.length>0&&h(Sec,{t:"More from "+c.brand},h(Grid,{list:rel,S,go})))}
-function Compare({S,go}){const L=S.cmp.map(i=>CARS.find(c=>c.id===i)).filter(Boolean);
-const rows=[["Price",c=>fmt(c.price),c=>c.price,"min"],["Model year",c=>c.year,c=>c.year,"max"],["Market status",c=>ST[c.st]],["Price basis",c=>c.src?"Reported (sourced)":"Estimate"],["Engine",c=>c.cc?c.cc+" cc":"Electric motor"],["Horsepower",c=>c.hp+" hp",c=>c.hp,"max"],["Fuel type",c=>c.fuel],["Transmission",c=>c.trans],["Mileage",c=>c.km?c.km.toLocaleString()+" km":"0 km",c=>c.km,"min"],["Body type",c=>c.body]];
-const nv=["Torque","Dimensions","Ground clearance","Seating capacity","Safety features","Technology","Comfort features"];
-return h("div",{className:"w sec"},h("h2",null,"Compare vehicles"),h("p",{className:"mu"},"Select up to three. Rows where cars differ are highlighted; the best value is in green."),
-h("div",{className:"row",style:{margin:"12px 0"}},h("select",{"aria-label":"Add a vehicle",value:"",disabled:L.length>=3,onChange:e=>e.target.value&&S.togC(+e.target.value),style:{padding:9,borderRadius:6,border:"1px solid var(--ln)",background:"var(--sf)"}},h("option",{value:""},L.length>=3?"Maximum of three selected":"Add a vehicle…"),CARS.filter(c=>!S.cmp.includes(c.id)).map(c=>h("option",{key:c.id,value:c.id},full(c)+" "+c.variant))),L.length>0&&h("button",{className:"btn o sm",onClick:S.clrC},"Clear all")),
-L.length<2?h("div",{className:"em"},h("h3",null,"Pick at least two cars"),h("p",{className:"mu"},"Use Compare on any car card, or add vehicles above."),h("button",{className:"btn",onClick:()=>go("explore")},"Browse cars")):
-h("div",{className:"ov"},h("table",{className:"tbl"},h("thead",null,h("tr",null,h("th",null),L.map(c=>h("th",{key:c.id,style:{color:"var(--tx)"}},h("a",{href:"#car-"+c.id},full(c)),h("div",null,h("button",{className:"btn o sm",onClick:()=>S.togC(c.id)},"Remove"))))),),
-h("tbody",null,rows.map(r=>{const vals=L.map(c=>String(r[1](c))),df=new Set(vals).size>1,nums=r[2]?L.map(r[2]):null,best=nums&&df?(r[3]==="min"?Math.min(...nums):Math.max(...nums)):null;
-return h("tr",{key:r[0],className:df?"df":""},h("th",null,r[0]),L.map((c,i)=>h("td",{key:c.id,className:nums&&best!==null&&nums[i]===best?"best":""},vals[i])))}),
-nv.map(n=>h("tr",{key:n},h("th",null,n),L.map(c=>h("td",{key:c.id,className:"mu"},"Not verified")))))))) }
-function Contact(){const[f,sF]=useState({n:"",e:"",p:"",m:""}),[er,sE]=useState({}),[ok,sO]=useState(false);
-const sub=()=>{const x={};if(f.n.trim().length<2)x.n="Enter your name.";if(!/^\S+@\S+\.\S+$/.test(f.e))x.e="Enter a valid email address.";if(f.p&&!/^[+\d\s-]{10,15}$/.test(f.p))x.p="Enter a valid phone number.";if(f.m.trim().length<10)x.m="Write at least 10 characters.";sE(x);if(!Object.keys(x).length)sO(true)};
-const I=(k,l,t)=>h("label",{className:"mu",style:{display:"grid",gap:3}},l,t==="ta"?h("textarea",{rows:4,value:f[k],onChange:e=>sF({...f,[k]:e.target.value})}):h("input",{type:t||"text",value:f[k],onChange:e=>sF({...f,[k]:e.target.value})}),er[k]&&h("span",{className:"err",role:"alert"},er[k]));
-return h("div",{className:"w sec"},h("h2",null,"Contact"),ok?h("div",{className:"em",role:"status"},h("h3",null,"Message validated"),h("p",{className:"mu"},"This is a demo site, so nothing was sent. Meridian Motors is a concept brand with no real dealership.")):h("div",{className:"fm",style:{marginTop:14}},I("n","Full name"),I("e","Email","email"),I("p","Phone (optional)","tel"),I("m","Message","ta"),h("button",{className:"btn",onClick:sub},"Send message")))}
-function About(){return h("div",{className:"w sec",style:{maxWidth:760}},h("h2",null,"About Meridian Motors"),h("p",null,"Meridian Motors is a concept brand for a premium car marketplace focused on Pakistan. It is a design and functionality demonstration, not a real dealership, and has no manufacturer or dealer partnerships."),
-h("div",{className:"note"},"All listings are sample data. Prices are estimated reference prices in PKR, not live asking prices, except a few listings that show a reported ex-factory price with a source link. Specs are sample values throughout. Specifications are not verified for exact variants and model years. No live inventory or customer reviews are included. Photographs, where shown, may not match the exact variant."),
-h("h3",{style:{margin:"20px 0 6px"}},"Where to verify real information"),h("ul",null,["PakWheels.com for current listings and market prices","Official websites of Toyota (Indus Motor), Honda Atlas, Pak Suzuki, Kia Lucky Motors, Hyundai Nishat, Haval, MG, Changan and BYD Pakistan distributors","Manufacturer global sites for imported models"].map(x=>h("li",{key:x},x))),h("p",{className:"mu"},"These sources were not scraped for this page; they are the places to confirm figures."))}
-function App(){const[route,setR]=useState(location.hash.slice(1)),[menu,sM]=useState(false),[flt,setF]=useState(F0),[ld,sLd]=useState(true),[tt,sT]=useState(""),[top,sTop]=useState(false);
-const[favs,sFav]=useLS("mm_fav",[]),[cmp,sCmp]=useLS("mm_cmp",[]),[recent,sRec]=useLS("mm_recent",[]);
-useEffect(()=>{const f=()=>{setR(location.hash.slice(1));sM(false);window.scrollTo(0,0)},s=()=>sTop(scrollY>500);addEventListener("hashchange",f);addEventListener("scroll",s);const t=setTimeout(()=>sLd(false),450);return()=>{removeEventListener("hashchange",f);removeEventListener("scroll",s);clearTimeout(t)}},[]);
-const toast=m=>{sT(m);setTimeout(()=>sT(""),2000)},go=r=>{location.hash=r};
-const S={favs,cmp,recent,toast,togF:i=>sFav(p=>p.includes(i)?p.filter(x=>x!==i):[...p,i]),togC:i=>{if(!cmp.includes(i)&&cmp.length>=3){toast("You can compare up to three cars");return}sCmp(p=>p.includes(i)?p.filter(x=>x!==i):[...p,i])},clrC:()=>sCmp([]),view:i=>sRec(p=>[i,...p.filter(x=>x!==i)].slice(0,8))};
-const m=route.match(/^car-(\d+)$/);let page;
-if(ld)page=h("div",{className:"w sec"},h("div",{className:"grid"},[1,2,3,4].map(i=>h("div",{key:i,className:"sk"}))));
-else if(m)page=h(Detail,{id:+m[1],S,go,key:m[1]});else if(route==="explore")page=h(Explore,{S,go,flt,setF});else if(route==="favourites")page=h(Explore,{S,go,flt,setF,onlyFav:true});
-else if(route==="compare")page=h(Compare,{S,go});else if(route==="about")page=h(About);else if(route==="contact")page=h(Contact);else page=h(Home,{S,go,setF});
-const nav=[["","Home"],["explore","Explore Cars"],["compare","Compare ("+cmp.length+")"],["favourites","Favourites ("+favs.length+")"],["about","About"],["contact","Contact"]];
-return h("div",null,h("header",{className:"hd"},h("div",{className:"w"},h("a",{href:"#",className:"logo","aria-label":"Meridian Motors home"},"MERIDIAN",h("small",null,"MOTORS PAKISTAN")),h("button",{className:"burger","aria-label":"Menu","aria-expanded":menu,onClick:()=>sM(!menu)},h(Ico,{d:P.menu})),
-h("nav",{className:"nav"+(menu?" open":""),"aria-label":"Main"},nav.map(n=>h("a",{key:n[0],href:"#"+n[0],className:route===n[0]?"on":""},n[1]))))),
-h("main",null,page),
-h("footer",{className:"ft"},h("div",{className:"w g"},h("div",null,h("div",{className:"logo",style:{color:"#fff"}},"MERIDIAN"),h("p",null,"Concept marketplace for the Pakistani car market. Sample data; prices are estimated references."),h("p",null,"Not a real dealership. No partnerships implied.")),
-h("div",null,h("b",null,"Explore"),h("a",{href:"#explore"},"All cars"),h("a",{href:"#compare"},"Compare"),h("a",{href:"#favourites"},"Favourites")),h("div",null,h("b",null,"Company"),h("a",{href:"#about"},"About"),h("a",{href:"#contact"},"Contact")),
-h("div",null,h("b",null,"Verify with"),h("span",null,"PakWheels.com"),h("br"),h("span",null,"Official distributors"))),h("div",{className:"w fb2"},"© 2026 Meridian Motors (concept brand). Sample data and estimated prices; photographs where available. Not a real dealership.")),
-top&&h("button",{className:"top","aria-label":"Back to top",onClick:()=>scrollTo({top:0,behavior:"smooth"})},h(Ico,{d:P.up})),tt&&h("div",{className:"tgl",role:"status"},tt))}
-ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+   QUA hosts no vehicle listings. It takes the reader's requirements, builds
+   matching searches for PakWheels and OLX Pakistan, and gets out of the way.
+   Everything the reader enters (saved searches, comparison rows, checklist
+   ticks) stays in this browser's localStorage. There is no backend.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var React = window.React;
+  var ReactDOM = window.ReactDOM;
+  var useState = React.useState;
+  var useEffect = React.useEffect;
+  var useMemo = React.useMemo;
+  var useRef = React.useRef;
+  var h = React.createElement;
+  var Q = window.QUA;
+
+  /* ------------------------------------------------------------------ utils */
+
+  function useLS(key, initial) {
+    var state = useState(function () {
+      try {
+        var raw = window.localStorage.getItem(key);
+        return raw === null ? initial : JSON.parse(raw);
+      } catch (e) {
+        return initial;
+      }
+    });
+    var value = state[0];
+    var setValue = state[1];
+    useEffect(function () {
+      try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ }
+    }, [key, value]);
+    return [value, setValue];
+  }
+
+  function scrollToId(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function copyText(text, done) {
+    function fallback() {
+      try {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.top = '-1000px';
+        document.body.appendChild(area);
+        area.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(area);
+        done(ok);
+      } catch (e) {
+        done(false);
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function num(value) {
+    var n = Number(value);
+    return isNaN(n) || value === '' ? null : n;
+  }
+
+  function Icon(props) {
+    return h('svg', {
+      width: props.size || 18,
+      height: props.size || 18,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'aria-hidden': 'true'
+    }, h('path', { d: props.d }));
+  }
+
+  var D = {
+    sun: 'M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M17.7 6.3l1.4-1.4M4.9 19.1l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+    moon: 'M21 14.5A8.5 8.5 0 0 1 9.5 3a8.5 8.5 0 1 0 11.5 11.5Z',
+    menu: 'M3 6h18M3 12h18M3 18h18',
+    close: 'M18 6 6 18M6 6l12 12',
+    copy: 'M9 9h10v10H9zM5 15V5h10',
+    check: 'm20 6-11 11-5-5',
+    plus: 'M12 5v14M5 12h14',
+    trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+    external: 'M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4',
+    arrow: 'M5 12h14M13 6l6 6-6 6',
+    search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.3-4.3'
+  };
+
+  /* --------------------------------------------------------------- shared UI */
+
+  function Field(props) {
+    var id = props.id || ('f-' + props.label.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase());
+    return h('div', { className: 'field' },
+      h('label', { htmlFor: id }, props.label),
+      props.children({ id: id })
+    );
+  }
+
+  function TextInput(props) {
+    return h('input', {
+      id: props.id,
+      type: props.type || 'text',
+      inputMode: props.inputMode,
+      value: props.value,
+      placeholder: props.placeholder,
+      min: props.min,
+      max: props.max,
+      step: props.step,
+      'aria-label': props.ariaLabel,
+      onChange: function (e) { props.onChange(e.target.value); }
+    });
+  }
+
+  function SelectInput(props) {
+    return h('select', {
+      id: props.id,
+      value: props.value,
+      onChange: function (e) { props.onChange(e.target.value); }
+    }, props.options.map(function (opt) {
+      var value = Array.isArray(opt) ? opt[0] : opt;
+      var label = Array.isArray(opt) ? opt[1] : opt;
+      return h('option', { key: value, value: value }, label);
+    }));
+  }
+
+  /* ------------------------------------------------------------------- app */
+
+  function App() {
+    var routeState = useState(function () {
+      return window.location.hash.replace(/^#\/?/, '');
+    });
+    var route = routeState[0];
+    var setRoute = routeState[1];
+
+    var themeState = useState(function () {
+      return document.documentElement.getAttribute('data-theme') || 'light';
+    });
+    var theme = themeState[0];
+    var setTheme = themeState[1];
+
+    var menuState = useState(false);
+    var menuOpen = menuState[0];
+    var setMenuOpen = menuState[1];
+
+    var criteriaState = useState(function () { return Object.assign({}, Q.empty); });
+    var criteria = criteriaState[0];
+    var setCriteria = criteriaState[1];
+
+    var submittedState = useState(null);
+    var submitted = submittedState[0];
+    var setSubmitted = submittedState[1];
+
+    var savedState = useLS('qua_saved_searches', []);
+    var saved = savedState[0];
+    var setSaved = savedState[1];
+
+    var compareState = useLS('qua_compare', []);
+    var compare = compareState[0];
+    var setCompare = compareState[1];
+
+    var checksState = useLS('qua_checklist', {});
+    var checks = checksState[0];
+    var setChecks = checksState[1];
+
+    var toastState = useState('');
+    var toast = toastState[0];
+    var setToast = toastState[1];
+    var toastTimer = useRef(null);
+
+    function notify(message) {
+      setToast(message);
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
+      toastTimer.current = window.setTimeout(function () { setToast(''); }, 2600);
+    }
+
+    useEffect(function () {
+      document.documentElement.setAttribute('data-theme', theme);
+      try { window.localStorage.setItem('qua_theme', theme); } catch (e) { /* ignore */ }
+    }, [theme]);
+
+    useEffect(function () {
+      function onHash() {
+        setRoute(window.location.hash.replace(/^#\/?/, ''));
+        setMenuOpen(false);
+        window.scrollTo(0, 0);
+      }
+      window.addEventListener('hashchange', onHash);
+      return function () { window.removeEventListener('hashchange', onHash); };
+    }, []);
+
+    useEffect(function () {
+      return function () {
+        if (toastTimer.current) window.clearTimeout(toastTimer.current);
+      };
+    }, []);
+
+    var go = function (next) {
+      window.location.hash = next || '';
+    };
+
+    function runSaved(item) {
+      setCriteria(Object.assign({}, Q.empty, item.criteria));
+      setSubmitted(Object.assign({}, Q.empty, item.criteria));
+      go('');
+    }
+
+    var page;
+    if (route === 'compare') {
+      page = h(Compare, { compare: compare, setCompare: setCompare, notify: notify, go: go });
+    } else if (route === 'budget') {
+      page = h(Budget);
+    } else if (route === 'checklist') {
+      page = h(Checklist, { checks: checks, setChecks: setChecks, notify: notify });
+    } else if (route === 'safety') {
+      page = h(Safety);
+    } else if (route === 'about') {
+      page = h(About);
+    } else {
+      page = h(Home, {
+        criteria: criteria,
+        setCriteria: setCriteria,
+        submitted: submitted,
+        setSubmitted: setSubmitted,
+        saved: saved,
+        setSaved: setSaved,
+        runSaved: runSaved,
+        notify: notify,
+        go: go
+      });
+    }
+
+    var navItems = [
+      ['', 'Find a car'],
+      ['compare', 'Compare'],
+      ['budget', 'Budget'],
+      ['checklist', 'Checklist'],
+      ['safety', 'Safety'],
+      ['about', 'About']
+    ];
+
+    return h('div', null,
+      h('header', { className: 'hd' },
+        h('div', { className: 'wrap hd-in' },
+          h('a', { href: '#', className: 'brand', 'aria-label': 'QUA home' },
+            h('b', null, 'QUA'),
+            h('small', null, 'Journey to the right car')
+          ),
+          h('button', {
+            className: 'icon-btn burger',
+            'aria-label': menuOpen ? 'Close menu' : 'Open menu',
+            'aria-expanded': menuOpen,
+            onClick: function () { setMenuOpen(!menuOpen); }
+          }, h(Icon, { d: menuOpen ? D.close : D.menu })),
+          h('nav', { className: 'nav' + (menuOpen ? ' open' : ''), 'aria-label': 'Main' },
+            navItems.map(function (item) {
+              var active = route === item[0] || (item[0] === '' && route === '');
+              return h('a', {
+                key: item[0] || 'home',
+                href: '#' + item[0],
+                className: active ? 'on' : '',
+                'aria-current': active ? 'page' : null
+              }, item[1],
+                item[0] === 'compare' && compare.length ? h('span', { className: 'count' }, compare.length) : null
+              );
+            })
+          ),
+          h('button', {
+            className: 'icon-btn',
+            'aria-label': theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
+            'aria-pressed': theme === 'dark',
+            title: theme === 'dark' ? 'Light theme' : 'Dark theme',
+            onClick: function () { setTheme(theme === 'dark' ? 'light' : 'dark'); }
+          }, h(Icon, { d: theme === 'dark' ? D.sun : D.moon }))
+        )
+      ),
+      h('main', { id: 'main', tabIndex: -1 }, page),
+      h(Footer, { go: go }),
+      toast ? h('div', { className: 'toast', role: 'status', 'aria-live': 'polite' }, toast) : null
+    );
+  }
+
+  /* ------------------------------------------------------------------ home */
+
+  function Home(props) {
+    var criteria = props.criteria;
+    var setCriteria = props.setCriteria;
+
+    function setField(key, value) {
+      var next = Object.assign({}, criteria);
+      next[key] = value;
+      setCriteria(next);
+    }
+
+    function reset() {
+      setCriteria(Object.assign({}, Q.empty));
+      props.setSubmitted(null);
+    }
+
+    return h('div', null,
+      h('section', { className: 'hero' },
+        h('div', { className: 'wrap hero-in' },
+          h('div', { className: 'hero-copy' },
+            h('span', { className: 'eyebrow' }, 'Car discovery for Pakistan'),
+            h('h1', null, 'Your journey to the right car starts here.'),
+            h('p', null,
+              'Tell QUA what you need. We turn your budget, city and preferences into ready-made searches on PakWheels and OLX Pakistan, so you spend your time on cars, not on filter panels.'),
+            h('div', { className: 'hero-facts' },
+              h('div', null, h('b', null, 'No listings'), h('span', null, 'QUA hosts no cars')),
+              h('div', null, h('b', null, 'No sellers'), h('span', null, 'We never broker deals')),
+              h('div', null, h('b', null, 'Free'), h('span', null, 'Nothing to sign up for'))
+            )
+          ),
+          h('div', { className: 'panel finder-card' },
+            h('h2', { style: { fontSize: '1.55rem', marginBottom: '4px' } }, 'Smart Car Finder'),
+            h('p', { className: 'mu', style: { marginBottom: '18px' } }, 'Six fields is usually enough to start.'),
+            h(FinderForm, {
+              criteria: criteria,
+              setField: setField,
+              reset: reset,
+              submitted: props.submitted,
+              setSubmitted: props.setSubmitted,
+              notify: props.notify
+            })
+          )
+        )
+      ),
+
+      h('section', { className: 'sec' },
+        h('div', { className: 'wrap' },
+          props.submitted ? h(Destinations, {
+            criteria: props.submitted,
+            saved: props.saved,
+            setSaved: props.setSaved,
+            notify: props.notify,
+            go: props.go
+          }) : null,
+          h('div', { style: { marginTop: props.submitted ? '44px' : '0' } },
+            h('div', { className: 'sec-hd' },
+              h('div', null,
+                h('h2', null, 'Saved searches'),
+                h('p', null, 'Keep a handful of good starting points. They stay in this browser and can be re-run any time.')
+              )
+            ),
+            h(SavedSearches, {
+              saved: props.saved,
+              setSaved: props.setSaved,
+              runSaved: props.runSaved,
+              notify: props.notify
+            })
+          )
+        )
+      ),
+
+      h('section', { className: 'sec', style: { background: 'var(--sf)', borderBlock: '1px solid var(--ln)' } },
+        h('div', { className: 'wrap' },
+          h('div', { className: 'sec-hd' },
+            h('div', null,
+              h('h2', null, 'How QUA works'),
+              h('p', null, 'Three steps, and the marketplace does what it does best.')
+            )
+          ),
+          h('div', { className: 'grid-3' },
+            [
+              ['01', 'Tell QUA what you need', 'Budget, make, model, city, year, mileage, fuel and transmission. Only the fields you care about.'],
+              ['02', 'QUA prepares the searches', 'We build the right search for each marketplace and show you exactly what was carried in the link and what still needs setting.'],
+              ['03', 'Continue on the marketplace', 'Open PakWheels or OLX and deal directly with the sellers there. QUA never sits between you and them.']
+            ].map(function (step) {
+              return h('div', { key: step[0], className: 'panel' },
+                h('span', { className: 'badge' }, step[0]),
+                h('h3', { style: { margin: '12px 0 8px' } }, step[1]),
+                h('p', { className: 'mu mb0' }, step[2])
+              );
+            })
+          )
+        )
+      ),
+
+      h('section', { className: 'sec' },
+        h('div', { className: 'wrap' },
+          h('div', { className: 'callout' },
+            h('b', null, 'What QUA is not. '),
+            'QUA is not a dealership, a broker or a marketplace. It does not list cars, verify sellers, quote prices or take payments. Every listing you see is on PakWheels or OLX Pakistan, under their terms.'
+          )
+        )
+      )
+    );
+  }
+
+  function FinderForm(props) {
+    var c = props.criteria;
+    var field = props.setField;
+
+    var presets = [
+      ['Under Rs 25 lakh', 2500000],
+      ['Up to Rs 40 lakh', 4000000],
+      ['Up to Rs 60 lakh', 6000000],
+      ['Up to Rs 1 crore', 10000000]
+    ];
+
+    function submit(event) {
+      event.preventDefault();
+      props.setSubmitted(Object.assign({}, c));
+      window.setTimeout(function () { scrollToId('destinations'); }, 60);
+    }
+
+    return h('form', { className: 'finder-form', onSubmit: submit },
+      h('div', { className: 'field' },
+        h('span', { className: 'field-label' }, 'Budget'),
+        h('div', { className: 'field-row' },
+          h(TextInput, {
+            id: 'budget-min', type: 'number', inputMode: 'numeric', min: 0, placeholder: 'Minimum (PKR)',
+            ariaLabel: 'Minimum budget in PKR',
+            value: c.budgetMin, onChange: function (v) { field('budgetMin', v); }
+          }),
+          h(TextInput, {
+            id: 'budget-max', type: 'number', inputMode: 'numeric', min: 0, placeholder: 'Maximum (PKR)',
+            ariaLabel: 'Maximum budget in PKR',
+            value: c.budgetMax, onChange: function (v) { field('budgetMax', v); }
+          })
+        ),
+        h('div', { className: 'presets', style: { marginTop: '8px' } },
+          presets.map(function (p) {
+            return h('button', {
+              key: p[1], type: 'button', className: 'preset',
+              onClick: function () { field('budgetMax', String(p[1])); }
+            }, p[0]);
+          })
+        )
+      ),
+
+      h('div', { className: 'grid-2' },
+        h(Field, { label: 'Make' }, function (p) {
+          return h(TextInput, { id: p.id, placeholder: 'Toyota, Honda, Suzuki…', value: c.make, onChange: function (v) { field('make', v); } });
+        }),
+        h(Field, { label: 'Model (optional)' }, function (p) {
+          return h(TextInput, { id: p.id, placeholder: 'Corolla, City, Alto…', value: c.model, onChange: function (v) { field('model', v); } });
+        })
+      ),
+
+      h('div', { className: 'grid-2' },
+        h(Field, { label: 'City' }, function (p) {
+          return h(SelectInput, {
+            id: p.id, value: c.city,
+            options: Q.cities.map(function (city) { return [city.slug, city.name]; }),
+            onChange: function (v) { field('city', v); }
+          });
+        }),
+        h(Field, { label: 'Maximum mileage' }, function (p) {
+          return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, placeholder: 'e.g. 90000', value: c.mileageMax, onChange: function (v) { field('mileageMax', v); } });
+        })
+      ),
+
+      h('div', { className: 'grid-2' },
+        h(Field, { label: 'Model year from' }, function (p) {
+          return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 1980, max: 2100, placeholder: 'e.g. 2015', value: c.yearFrom, onChange: function (v) { field('yearFrom', v); } });
+        }),
+        h(Field, { label: 'Model year to' }, function (p) {
+          return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 1980, max: 2100, placeholder: 'e.g. 2023', value: c.yearTo, onChange: function (v) { field('yearTo', v); } });
+        })
+      ),
+
+      h('div', { className: 'grid-3' },
+        h(Field, { label: 'Fuel' }, function (p) {
+          return h(SelectInput, { id: p.id, value: c.fuel, options: Q.fuels, onChange: function (v) { field('fuel', v); } });
+        }),
+        h(Field, { label: 'Transmission' }, function (p) {
+          return h(SelectInput, { id: p.id, value: c.transmission, options: Q.transmissions, onChange: function (v) { field('transmission', v); } });
+        }),
+        h(Field, { label: 'Body type' }, function (p) {
+          return h(SelectInput, { id: p.id, value: c.body, options: Q.bodies, onChange: function (v) { field('body', v); } });
+        })
+      ),
+
+      h('div', { className: 'row', style: { marginTop: '4px' } },
+        h('button', { type: 'submit', className: 'btn' }, h(Icon, { d: D.search }), 'Prepare my searches'),
+        h('button', { type: 'button', className: 'btn ghost', onClick: props.reset }, 'Reset')
+      )
+    );
+  }
+
+  /* ------------------------------------------------------------ destinations */
+
+  function pendingFor(marketplace, c) {
+    var out = [];
+    if (marketplace === 'olx') {
+      if (c.city) out.push('City: ' + Q.cityName(c.city));
+      if (c.budgetMin || c.budgetMax) out.push('Budget: ' + Q.moneyRange(c.budgetMin, c.budgetMax));
+      if (c.yearFrom || c.yearTo) out.push('Model year: ' + Q.yearRange(c.yearFrom, c.yearTo));
+      if (c.mileageMax) out.push('Maximum mileage: ' + Number(c.mileageMax).toLocaleString('en-US') + ' km');
+    }
+    if (c.fuel && c.fuel !== 'Any') out.push('Fuel: ' + c.fuel);
+    if (c.transmission && c.transmission !== 'Any') out.push('Transmission: ' + c.transmission);
+    if (c.body && c.body !== 'Any') out.push('Body type: ' + c.body);
+    if (c.model && !c.make) out.push('Model: ' + Q.displayCase(c.model));
+    return out;
+  }
+
+  function Destinations(props) {
+    var c = props.criteria;
+    var state = useState('');
+    var savedName = state[0];
+    var setSavedName = state[1];
+
+    var carried = Q.carried(c);
+    var brief = Q.brief(c);
+
+    function save() {
+      var name = savedName.trim();
+      if (!name) {
+        props.notify('Give this search a name first');
+        return;
+      }
+      var entry = {
+        id: 's' + Date.now(),
+        name: name.slice(0, 60),
+        criteria: Object.assign({}, c),
+        createdAt: new Date().toISOString()
+      };
+      props.setSaved([entry].concat(props.saved).slice(0, 12));
+      setSavedName('');
+      props.notify('Search saved to this browser');
+    }
+
+    return h('div', { className: 'results', id: 'destinations' },
+      h('div', { className: 'sec-hd' },
+        h('div', null,
+          h('h2', null, 'Your prepared searches'),
+          h('p', null, Q.summarise(c) || 'Any car, anywhere in Pakistan')
+        ),
+        h('div', { className: 'row' },
+          h('button', {
+            className: 'btn ghost sm',
+            onClick: function () {
+              copyText(brief, function (ok) {
+                props.notify(ok ? 'Search brief copied' : 'Copy failed — select the text instead');
+              });
+            }
+          }, h(Icon, { d: D.copy, size: 16 }), 'Copy brief')
+        )
+      ),
+
+      h('div', { className: 'mkt-grid' },
+        Q.marketplaces.map(function (m) {
+          var url = m.url(c);
+          var pending = pendingFor(m.id, c);
+          var carries = m.id === 'olx' ? carried.olx : carried.pakwheels;
+          return h('div', { key: m.id, className: 'mkt' },
+            h('div', { className: 'mkt-top' },
+              h('b', null, m.name),
+              h('span', null, m.id === 'pakwheels' ? 'Marketplace' : 'Classifieds')
+            ),
+            h('p', { className: 'mu', style: { margin: '0' } }, m.tag),
+            h('div', { className: 'chips' },
+              carries.length
+                ? carries.map(function (label) { return h('span', { key: label, className: 'chip on' }, label); })
+                : h('span', { className: 'chip' }, 'No filters in the link')
+            ),
+            h('div', { className: 'mkt-url', title: url }, url),
+            h('div', { className: 'row' },
+              h('a', {
+                className: 'btn', href: url, target: '_blank', rel: 'noopener noreferrer'
+              }, 'Open on ' + m.name, h(Icon, { d: D.external, size: 16 })),
+              h('button', {
+                className: 'btn ghost sm',
+                onClick: function () {
+                  copyText(url, function (ok) {
+                    props.notify(ok ? m.name + ' link copied' : 'Copy failed — copy the URL above');
+                  });
+                }
+              }, h(Icon, { d: D.copy, size: 16 }), 'Copy link')
+            ),
+            pending.length
+              ? h('div', null,
+                  h('div', { className: 'field-label', style: { marginBottom: '8px' } }, 'Set these on the site'),
+                  h('ul', { className: 'mkt-list' }, pending.map(function (p) { return h('li', { key: p }, p); }))
+                )
+              : h('p', { className: 'mu small mb0' }, 'Everything you chose is carried in this link.')
+          );
+        })
+      ),
+
+      h('div', { className: 'notice', style: { marginTop: '18px' } },
+        h('b', null, 'How these links work. '),
+        'QUA passes your filters to the marketplace using that site’s own search format. PakWheels accepts city, make, model, budget, year and mileage in the link; OLX accepts make only, so the rest is listed above for you to set there. QUA cannot guarantee how a marketplace applies a filter — check the filter bar when the page opens.'
+      ),
+
+      h('div', { className: 'panel', style: { marginTop: '20px' } },
+        h('div', { className: 'row between' },
+          h('div', null,
+            h('h3', { style: { marginBottom: '4px' } }, 'Save this search'),
+            h('p', { className: 'mu mb0' }, 'Saved in this browser only. No account, no email.')
+          ),
+          h('div', { className: 'row' },
+            h('input', {
+              'aria-label': 'Name for this saved search',
+              placeholder: 'e.g. Family SUV, Lahore',
+              value: savedName,
+              onChange: function (e) { setSavedName(e.target.value); },
+              style: {
+                padding: '10px 12px', borderRadius: '9px', border: '1px solid var(--ln2)',
+                background: 'var(--sf2)', minWidth: '220px'
+              }
+            }),
+            h('button', { className: 'btn', onClick: save }, 'Save search')
+          )
+        )
+      )
+    );
+  }
+
+  /* ------------------------------------------------------- saved searches UI */
+
+  function SavedSearches(props) {
+    if (!props.saved.length) {
+      return h('div', { className: 'empty' },
+        h('h3', null, 'No saved searches yet'),
+        h('p', { className: 'mu', style: { maxWidth: '46ch', margin: '0 auto 0' } },
+          'Prepare a search above, then save it. Saved searches never leave this browser.')
+      );
+    }
+    return h('div', { className: 'list' },
+      props.saved.map(function (s) {
+        return h('div', { key: s.id, className: 'list-item' },
+          h('div', null,
+            h('b', null, s.name),
+            h('div', { className: 'mu' }, Q.summarise(s.criteria) || 'Any car')
+          ),
+          h('div', { className: 'row' },
+            h('button', { className: 'btn ghost sm', onClick: function () { props.runSaved(s); } }, 'Run search'),
+            h('button', {
+              className: 'btn danger sm',
+              onClick: function () {
+                props.setSaved(props.saved.filter(function (x) { return x.id !== s.id; }));
+                props.notify('Saved search removed');
+              }
+            }, h(Icon, { d: D.trash, size: 15 }), 'Delete')
+          )
+        );
+      })
+    );
+  }
+
+  /* ---------------------------------------------------------------- compare */
+
+  var BLANK_CAR = {
+    make: '', model: '', year: '', price: '', mileage: '',
+    fuel: '', transmission: '', engine: '', power: '', body: '', notes: ''
+  };
+
+  var COMPARE_ROWS = [
+    ['Model year', 'year'],
+    ['Price (as asked)', 'price'],
+    ['Mileage', 'mileage'],
+    ['Fuel', 'fuel'],
+    ['Transmission', 'transmission'],
+    ['Engine', 'engine'],
+    ['Power', 'power'],
+    ['Body type', 'body'],
+    ['Notes', 'notes']
+  ];
+
+  function displayValue(key, value) {
+    if (value === '' || value == null) return '—';
+    if (key === 'price') {
+      var p = num(value);
+      return p === null ? value : 'Rs ' + p.toLocaleString('en-US');
+    }
+    if (key === 'mileage') {
+      var m = num(value);
+      return m === null ? value : m.toLocaleString('en-US') + ' km';
+    }
+    if (key === 'engine') {
+      var cc = num(value);
+      return cc === null ? value : cc.toLocaleString('en-US') + ' cc';
+    }
+    if (key === 'power') {
+      var hpv = num(value);
+      return hpv === null ? value : hpv + ' hp';
+    }
+    return value;
+  }
+
+  function carTitle(car) {
+    var name = [car.make, car.model].filter(Boolean).join(' ');
+    return name || 'Unnamed car';
+  }
+
+  function Compare(props) {
+    var draftState = useState(null);
+    var draft = draftState[0];
+    var setDraft = draftState[1];
+    var errorState = useState('');
+    var error = errorState[0];
+    var setError = errorState[1];
+
+    var full = props.compare.length >= 4;
+
+    function startAdd() {
+      if (full) {
+        props.notify('You can compare up to four cars');
+        return;
+      }
+      setError('');
+      setDraft(Object.assign({}, BLANK_CAR));
+    }
+
+    function setField(key, value) {
+      var next = Object.assign({}, draft);
+      next[key] = value;
+      setDraft(next);
+    }
+
+    function save() {
+      if (!draft.make.trim() && !draft.model.trim()) {
+        setError('Add at least a make or a model so you can tell the cars apart.');
+        return;
+      }
+      if (!draft.id && props.compare.length >= 4) {
+        setError('You can compare up to four cars. Remove one first.');
+        return;
+      }
+      var entry = Object.assign({}, draft, { id: draft.id || 'c' + Date.now() });
+      var next = draft.id
+        ? props.compare.map(function (c) { return c.id === entry.id ? entry : c; })
+        : props.compare.concat([entry]);
+      props.setCompare(next);
+      setDraft(null);
+      setError('');
+      props.notify(draft.id ? 'Car updated' : 'Car added to comparison');
+    }
+
+    return h('div', { className: 'sec' },
+      h('div', { className: 'wrap' },
+        h('div', { className: 'sec-hd' },
+          h('div', null,
+            h('h1', { className: 'page-title' }, 'Compare cars side by side'),
+            h('p', null, 'Enter the details yourself — from the seller’s advert, the car’s documents, or a test drive. QUA does not look anything up and does not verify it. Rows that differ are highlighted.')
+          ),
+          h('div', { className: 'row' },
+            h('button', {
+              className: 'btn', onClick: startAdd, disabled: full || !!draft
+            }, h(Icon, { d: D.plus, size: 16 }), full ? 'Four cars is the limit' : 'Add a car'),
+            props.compare.length
+              ? h('button', {
+                  className: 'btn danger',
+                  onClick: function () {
+                    props.setCompare([]);
+                    props.notify('Comparison cleared');
+                  }
+                }, 'Clear all')
+              : null
+          )
+        ),
+
+        draft
+          ? h('div', { className: 'panel', style: { marginBottom: '24px' } },
+              h('h3', { style: { marginBottom: '16px' } }, draft.id ? 'Edit car' : 'Add a car'),
+              h('div', { className: 'grid-3' },
+                h(Field, { label: 'Make' }, function (p) {
+                  return h(TextInput, { id: p.id, value: draft.make, placeholder: 'Toyota', onChange: function (v) { setField('make', v); } });
+                }),
+                h(Field, { label: 'Model' }, function (p) {
+                  return h(TextInput, { id: p.id, value: draft.model, placeholder: 'Corolla Altis', onChange: function (v) { setField('model', v); } });
+                }),
+                h(Field, { label: 'Model year' }, function (p) {
+                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: draft.year, placeholder: '2019', onChange: function (v) { setField('year', v); } });
+                }),
+                h(Field, { label: 'Price (PKR)' }, function (p) {
+                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: draft.price, placeholder: 'as asked by the seller', onChange: function (v) { setField('price', v); } });
+                }),
+                h(Field, { label: 'Mileage (km)' }, function (p) {
+                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: draft.mileage, placeholder: '48000', onChange: function (v) { setField('mileage', v); } });
+                }),
+                h(Field, { label: 'Engine (cc)' }, function (p) {
+                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: draft.engine, placeholder: '1500', onChange: function (v) { setField('engine', v); } });
+                }),
+                h(Field, { label: 'Fuel' }, function (p) {
+                  return h(SelectInput, { id: p.id, value: draft.fuel, options: [['', '—'], 'Petrol', 'Diesel', 'Hybrid', 'Electric', 'CNG', 'LPG'], onChange: function (v) { setField('fuel', v); } });
+                }),
+                h(Field, { label: 'Transmission' }, function (p) {
+                  return h(SelectInput, { id: p.id, value: draft.transmission, options: [['', '—'], 'Automatic', 'Manual'], onChange: function (v) { setField('transmission', v); } });
+                }),
+                h(Field, { label: 'Body type' }, function (p) {
+                  return h(SelectInput, { id: p.id, value: draft.body, options: [['', '—'], 'Sedan', 'Hatchback', 'SUV', 'Van', 'Pickup', 'Coupe'], onChange: function (v) { setField('body', v); } });
+                }),
+                h(Field, { label: 'Power (hp)' }, function (p) {
+                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: draft.power, placeholder: '121', onChange: function (v) { setField('power', v); } });
+                })
+              ),
+              h('div', { className: 'field', style: { marginTop: '16px' } },
+                h('label', { htmlFor: 'cmp-notes' }, 'Notes'),
+                h('textarea', {
+                  id: 'cmp-notes', value: draft.notes,
+                  placeholder: 'Condition, what the seller said, what your mechanic found…',
+                  onChange: function (e) { setField('notes', e.target.value); }
+                })
+              ),
+              error ? h('p', { className: 'mu', style: { color: 'var(--bad)', margin: '12px 0 0' }, role: 'alert' }, error) : null,
+              h('div', { className: 'row', style: { marginTop: '16px' } },
+                h('button', { className: 'btn', onClick: save }, draft.id ? 'Save changes' : 'Add to comparison'),
+                h('button', { className: 'btn ghost', onClick: function () { setDraft(null); setError(''); } }, 'Cancel')
+              )
+            )
+          : null,
+
+        props.compare.length < 2
+          ? h('div', { className: 'empty' },
+              h('h3', null, props.compare.length ? 'One more car to compare' : 'Add two cars to start comparing'),
+              h('p', { className: 'mu', style: { maxWidth: '50ch', margin: '0 auto 18px' } },
+                'QUA keeps no car database. You add the cars you are actually considering, and the table shows where they differ.'),
+              h('button', { className: 'btn', onClick: startAdd, disabled: full || !!draft }, h(Icon, { d: D.plus, size: 16 }), 'Add a car')
+            )
+          : h('div', { className: 'table-wrap' },
+              h('table', { className: 'cmp' },
+                h('thead', null,
+                  h('tr', null,
+                    h('th', { scope: 'col' }, h('span', { className: 'sr-only' }, 'Attribute')),
+                    props.compare.map(function (car) {
+                      return h('th', { key: car.id, scope: 'col' },
+                        h('div', { className: 'col-head' },
+                          h('b', null, carTitle(car)),
+                          h('span', { className: 'mu' }, car.year ? 'Model year ' + car.year : 'No year entered'),
+                          h('div', { className: 'row', style: { gap: '6px' } },
+                            h('button', { className: 'btn ghost sm', onClick: function () { setError(''); setDraft(Object.assign({}, car)); } }, 'Edit'),
+                            h('button', {
+                              className: 'btn danger sm',
+                              onClick: function () {
+                                props.setCompare(props.compare.filter(function (x) { return x.id !== car.id; }));
+                                props.notify('Removed from comparison');
+                              }
+                            }, 'Remove')
+                          )
+                        )
+                      );
+                    })
+                  )
+                ),
+                h('tbody', null,
+                  COMPARE_ROWS.map(function (row) {
+                    var key = row[1];
+                    var shown = props.compare.map(function (car) { return displayValue(key, car[key]); });
+                    var differs = new Set(shown.map(function (v) { return String(v); })).size > 1;
+                    return h('tr', { key: key, className: differs ? 'diff' : '' },
+                      h('th', { scope: 'row' }, row[0]),
+                      shown.map(function (value, index) {
+                        return h('td', {
+                          key: props.compare[index].id,
+                          className: key === 'notes' ? 'notes-cell' : ''
+                        }, value);
+                      })
+                    );
+                  })
+                )
+              )
+            ),
+
+        h('div', { className: 'notice', style: { marginTop: '20px' } },
+          h('b', null, 'Your data stays here. '),
+          'Comparison rows are stored only in this browser. They are not sent anywhere, and QUA has no way to check them. Verify every detail against the car’s documents before you pay.'
+        )
+      )
+    );
+  }
+
+  /* ----------------------------------------------------------------- budget */
+
+  function Budget() {
+    var state = useState({
+      price: '', registration: '', insurance: '', inspection: '', repairs: '', accessories: '',
+      downPct: '', rate: '', months: ''
+    });
+    var v = state[0];
+    var setV = state[1];
+
+    function setField(key, value) {
+      var next = Object.assign({}, v);
+      next[key] = value;
+      setV(next);
+    }
+
+    var price = num(v.price) || 0;
+    var registration = num(v.registration) || 0;
+    var insurance = num(v.insurance) || 0;
+    var inspection = num(v.inspection) || 0;
+    var repairs = num(v.repairs) || 0;
+    var accessories = num(v.accessories) || 0;
+
+    var extras = registration + insurance + inspection + repairs + accessories;
+    var total = price + extras;
+
+    var downPct = Math.min(Math.max(num(v.downPct) || 0, 0), 100);
+    var down = total * downPct / 100;
+    var financed = Math.max(total - down, 0);
+
+    var rate = Math.max(num(v.rate) || 0, 0);
+    var months = Math.max(Math.round(num(v.months) || 0), 0);
+    var monthly = 0;
+    if (financed > 0 && months > 0) {
+      var r = rate / 1200;
+      monthly = r > 0 ? financed * r / (1 - Math.pow(1 + r, -months)) : financed / months;
+    }
+    var totalPaid = down + monthly * months;
+    var markup = totalPaid > 0 ? Math.max(totalPaid - total, 0) : 0;
+
+    function money(n) {
+      return 'Rs ' + Math.round(n).toLocaleString('en-US');
+    }
+
+    return h('div', { className: 'sec' },
+      h('div', { className: 'wrap' },
+        h('div', { className: 'sec-hd' },
+          h('div', null,
+            h('h1', { className: 'page-title' }, 'Car budget calculator'),
+            h('p', null, 'Work out what a car really costs once registration, insurance, inspection and the first round of repairs are added. Then see what a financed purchase would cost per month.')
+          ),
+          h('button', {
+            className: 'btn ghost',
+            onClick: function () { setV({ price: '', registration: '', insurance: '', inspection: '', repairs: '', accessories: '', downPct: '', rate: '', months: '' }); }
+          }, 'Clear')
+        ),
+
+        h('div', { className: 'grid-2', style: { alignItems: 'start' } },
+          h('div', { className: 'panel' },
+            h('h3', { style: { marginBottom: '16px' } }, 'Costs'),
+            h('div', { className: 'field', style: { marginBottom: '16px' } },
+              h('label', { htmlFor: 'price' }, 'Asking price (PKR)'),
+              h('input', {
+                id: 'price', type: 'number', inputMode: 'numeric', min: 0, value: v.price,
+                placeholder: 'e.g. 4200000', onChange: function (e) { setField('price', e.target.value); }
+              })
+            ),
+            h('div', { className: 'grid-2' },
+              h(Field, { label: 'Registration & transfer' }, function (p) {
+                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: v.registration, placeholder: '0', onChange: function (x) { setField('registration', x); } });
+              }),
+              h(Field, { label: 'Insurance' }, function (p) {
+                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: v.insurance, placeholder: '0', onChange: function (x) { setField('insurance', x); } });
+              }),
+              h(Field, { label: 'Inspection / mechanic' }, function (p) {
+                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: v.inspection, placeholder: '0', onChange: function (x) { setField('inspection', x); } });
+              }),
+              h(Field, { label: 'Immediate repairs' }, function (p) {
+                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: v.repairs, placeholder: '0', onChange: function (x) { setField('repairs', x); } });
+              }),
+              h(Field, { label: 'Accessories / extras' }, function (p) {
+                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: v.accessories, placeholder: '0', onChange: function (x) { setField('accessories', x); } });
+              })
+            )
+          ),
+
+          h('div', { className: 'stack' },
+            h('div', { className: 'kpis' },
+              h('div', { className: 'kpi' },
+                h('span', null, 'Car + other costs'),
+                h('b', null, total ? money(total) : 'Rs 0')
+              ),
+              h('div', { className: 'kpi accent' },
+                h('span', null, 'Monthly installment'),
+                h('b', null, monthly ? money(monthly) : '—')
+              ),
+              h('div', { className: 'kpi' },
+                h('span', null, 'Total paid if financed'),
+                h('b', null, totalPaid ? money(totalPaid) : '—')
+              )
+            ),
+
+            h('div', { className: 'panel' },
+              h('h3', { style: { marginBottom: '16px' } }, 'Financing (optional)'),
+              h('div', { className: 'grid-2' },
+                h(Field, { label: 'Down payment (%)' }, function (p) {
+                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, max: 100, value: v.downPct, placeholder: 'e.g. 30', onChange: function (x) { setField('downPct', x); } });
+                }),
+                h(Field, { label: 'Annual markup (%)' }, function (p) {
+                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, value: v.rate, placeholder: 'from your bank', onChange: function (x) { setField('rate', x); } });
+                }),
+                h(Field, { label: 'Tenure (months)' }, function (p) {
+                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, value: v.months, placeholder: 'e.g. 60', onChange: function (x) { setField('months', x); } });
+                })
+              ),
+              h('p', { className: 'mu small', style: { margin: '12px 0 0' } },
+                months > 0 && total > 0
+                  ? 'Down payment ' + money(down) + ' · Financed ' + money(financed) + (markup ? ' · Total markup ' + money(markup) : '')
+                  : 'Enter a percentage and tenure to see the monthly figure.'
+              )
+            ),
+
+            h('div', { className: 'notice' },
+              h('b', null, 'Your numbers only. '),
+              'QUA does not provide finance, insurance or quotations, and no figure here is a market rate. Use the rates your own bank or insurer quotes you.'
+            )
+          )
+        )
+      )
+    );
+  }
+
+  /* -------------------------------------------------------------- checklist */
+
+  function Checklist(props) {
+    var all = [];
+    Q.checklist.forEach(function (group) {
+      group.items.forEach(function (item) { all.push(item.id); });
+    });
+    var doneCount = all.filter(function (id) { return props.checks[id]; }).length;
+    var pct = all.length ? Math.round(doneCount / all.length * 100) : 0;
+
+    function toggle(id) {
+      var next = Object.assign({}, props.checks);
+      if (next[id]) delete next[id];
+      else next[id] = true;
+      props.setChecks(next);
+    }
+
+    return h('div', { className: 'sec' },
+      h('div', { className: 'wrap' },
+        h('div', { className: 'sec-hd' },
+          h('div', null,
+            h('h1', { className: 'page-title' }, 'Inspection & buying checklist'),
+            h('p', null, 'Walk up to any car with this list. Ticks are saved in this browser so you can close the tab and come back at the viewing.')
+          ),
+          h('button', {
+            className: 'btn ghost',
+            onClick: function () {
+              props.setChecks({});
+              props.notify('Checklist reset');
+            }
+          }, 'Reset all')
+        ),
+
+        h('div', { className: 'panel', style: { marginBottom: '24px' } },
+          h('div', { className: 'prog' },
+            h('div', { className: 'row between' },
+              h('b', null, doneCount + ' of ' + all.length + ' checks done'),
+              h('span', { className: 'mu' }, pct + '%')
+            ),
+            h('div', { className: 'prog-track', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100 },
+              h('div', { className: 'prog-fill', style: { width: pct + '%' } })
+            )
+          )
+        ),
+
+        h('div', { className: 'stack' },
+          Q.checklist.map(function (group) {
+            var groupDone = group.items.filter(function (i) { return props.checks[i.id]; }).length;
+            return h('section', { key: group.id, className: 'chk-group' },
+              h('h3', null, group.title, ' ', h('span', { className: 'mu', style: { marginLeft: '4px', fontSize: '.85rem' } }, groupDone + '/' + group.items.length)),
+              group.items.map(function (item) {
+                var checked = !!props.checks[item.id];
+                return h('label', { key: item.id, className: 'chk-item' + (checked ? ' done' : '') },
+                  h('input', {
+                    type: 'checkbox', checked: checked,
+                    onChange: function () { toggle(item.id); }
+                  }),
+                  h('span', null, item.text)
+                );
+              })
+            );
+          })
+        ),
+
+        h('div', { className: 'notice', style: { marginTop: '20px' } },
+          h('b', null, 'A checklist is not a warranty. '),
+          'It helps you look in the right places. For an expensive car, pay a qualified mechanic or a professional inspection service before you commit.'
+        )
+      )
+    );
+  }
+
+  /* ----------------------------------------------------------------- safety */
+
+  function Safety() {
+    return h('div', { className: 'sec' },
+      h('div', { className: 'wrap' },
+        h('div', { className: 'sec-hd' },
+          h('div', null,
+            h('h1', { className: 'page-title' }, 'Buying safely'),
+            h('p', null, 'Most car fraud in Pakistan is simple and predictable. These are the patterns to recognise before money changes hands.')
+          )
+        ),
+        h('div', { className: 'stack' },
+          Q.safety.map(function (section) {
+            return h('section', { key: section.id, className: 'chk-group' },
+              h('h3', null, section.title),
+              h('div', { className: 'prose', style: { padding: '16px 20px' } },
+                h('ul', null, section.items.map(function (text) {
+                  return h('li', { key: text }, text);
+                }))
+              )
+            );
+          })
+        ),
+        h('div', { className: 'notice', style: { marginTop: '20px' } },
+          h('b', null, 'QUA takes no responsibility for a transaction. '),
+          'We do not verify sellers, inspect cars or handle payments. If something goes wrong, report it to the marketplace where the advert appeared and to the police.'
+        )
+      )
+    );
+  }
+
+  /* ------------------------------------------------------------------ about */
+
+  function About() {
+    return h('div', { className: 'sec' },
+      h('div', { className: 'wrap' },
+        h('div', { className: 'prose' },
+          h('h1', { className: 'page-title' }, 'About QUA'),
+          h('p', null,
+            'QUA helps people in Pakistan work out what they want, and then find it. You set a budget and a few requirements; QUA turns them into searches on the marketplaces that actually hold the listings.'),
+          h('img', {
+            src: 'assets/detail.jpg',
+            alt: 'Close-up of a modern car headlight and body panel',
+            className: 'about-img',
+            loading: 'lazy'
+          }),
+          h('h3', null, 'What QUA does'),
+          h('ul', null,
+            h('li', null, 'Builds filtered searches for PakWheels and OLX Pakistan from your requirements.'),
+            h('li', null, 'Compares up to four cars you enter yourself, side by side.'),
+            h('li', null, 'Works out the real on-road cost of a car, and what financing would add.'),
+            h('li', null, 'Gives you an inspection checklist and plain guidance on avoiding fraud.'),
+            h('li', null, 'Keeps your saved searches, comparisons and checklist ticks in your own browser.')
+          ),
+          h('h3', null, 'What QUA does not do'),
+          h('ul', null,
+            h('li', null, 'It does not list cars, host adverts, or hold any inventory.'),
+            h('li', null, 'It does not quote prices, mileage or availability. Those come from the marketplace advert.'),
+            h('li', null, 'It does not verify sellers, inspect vehicles or handle payments.'),
+            h('li', null, 'It does not scrape marketplace listings. Links are built from your inputs using the marketplaces’ own search formats.')
+          ),
+          h('h3', null, 'Independence'),
+          h('p', null,
+            'QUA is independent. It is not affiliated with, endorsed by, or partnered with PakWheels or OLX Pakistan. Those names and their search services belong to their respective owners, and using them means accepting their terms.'),
+          h('h3', null, 'Your data'),
+          h('p', null,
+            'There is no account and no backend. Saved searches, comparison rows, checklist ticks and your theme choice live in this browser’s localStorage. Clearing site data removes them. Nothing is sent to QUA, because there is nowhere for it to go.'),
+          h('h3', null, 'Photography'),
+          h('p', null,
+            'The images on this site were created for QUA and are used as atmospheric brand visuals. They do not depict a specific car for sale anywhere, and no vehicle photograph is presented as a listing.'),
+          h('h3', null, 'Feedback'),
+          h('p', null,
+            'QUA has no support desk and no contact form, because it has no listings or transactions to support. If a marketplace search behaves unexpectedly, check the filter bar on that site first — the notice above each set of links explains what QUA could and could not put in the URL.')
+        )
+      )
+    );
+  }
+
+  /* ----------------------------------------------------------------- footer */
+
+  function Footer(props) {
+    return h('footer', { className: 'foot' },
+      h('div', { className: 'wrap' },
+        h('div', { className: 'foot-grid' },
+          h('div', null,
+            h('a', { href: '#', className: 'brand', style: { marginBottom: '12px' } },
+              h('b', null, 'QUA'),
+              h('small', null, 'Journey to the right car')
+            ),
+            h('p', { className: 'mu', style: { maxWidth: '38ch', fontSize: '.88rem' } },
+              'A discovery platform for car buyers in Pakistan. We prepare the search; the marketplaces hold the cars.')
+          ),
+          h('div', null,
+            h('h4', null, 'Plan'),
+            h('a', { href: '#', onClick: function (e) { e.preventDefault(); props.go(''); } }, 'Smart Car Finder'),
+            h('a', { href: '#compare', onClick: function (e) { e.preventDefault(); props.go('compare'); } }, 'Compare cars'),
+            h('a', { href: '#budget', onClick: function (e) { e.preventDefault(); props.go('budget'); } }, 'Budget calculator')
+          ),
+          h('div', null,
+            h('h4', null, 'Prepare'),
+            h('a', { href: '#checklist', onClick: function (e) { e.preventDefault(); props.go('checklist'); } }, 'Buying checklist'),
+            h('a', { href: '#safety', onClick: function (e) { e.preventDefault(); props.go('safety'); } }, 'Fraud awareness'),
+            h('a', { href: '#about', onClick: function (e) { e.preventDefault(); props.go('about'); } }, 'About QUA')
+          )
+        ),
+        h('div', { className: 'foot-bottom' },
+          h('span', null, '© ' + new Date().getFullYear() + ' QUA. Not a dealership. No listings hosted.'),
+          h('span', null, 'PakWheels and OLX Pakistan are independent third-party marketplaces.')
+        )
+      )
+    );
+  }
+
+  /* ------------------------------------------------------------------- boot */
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+})();
