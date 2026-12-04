@@ -69,8 +69,10 @@
   }
 
   function num(value) {
+    if (value === '' || value == null) return null;
     var n = Number(value);
-    return isNaN(n) || value === '' ? null : n;
+    if (isNaN(n) || !isFinite(n)) return null;
+    return n;
   }
 
   function Icon(props) {
@@ -404,6 +406,9 @@
   function FinderForm(props) {
     var c = props.criteria;
     var field = props.setField;
+    var errorState = useState('');
+    var error = errorState[0];
+    var setError = errorState[1];
 
     var presets = [
       ['Under Rs 25 lakh', 2500000],
@@ -414,6 +419,13 @@
 
     function submit(event) {
       event.preventDefault();
+      var min = num(c.budgetMin);
+      var max = num(c.budgetMax);
+      if (min !== null && max !== null && min > max) {
+        setError('Minimum budget cannot be greater than maximum budget. Please correct the values and try again.');
+        return;
+      }
+      setError('');
       props.setSubmitted(Object.assign({}, c));
       window.setTimeout(function () { scrollToId('destinations'); }, 60);
     }
@@ -425,19 +437,20 @@
           h(TextInput, {
             id: 'budget-min', type: 'number', inputMode: 'numeric', min: 0, placeholder: 'Minimum (PKR)',
             ariaLabel: 'Minimum budget in PKR',
-            value: c.budgetMin, onChange: function (v) { field('budgetMin', v); }
+            value: c.budgetMin, onChange: function (v) { field('budgetMin', v); setError(''); }
           }),
           h(TextInput, {
             id: 'budget-max', type: 'number', inputMode: 'numeric', min: 0, placeholder: 'Maximum (PKR)',
             ariaLabel: 'Maximum budget in PKR',
-            value: c.budgetMax, onChange: function (v) { field('budgetMax', v); }
+            value: c.budgetMax, onChange: function (v) { field('budgetMax', v); setError(''); }
           })
         ),
+        error ? h('p', { className: 'mu', style: { color: 'var(--bad)', margin: '6px 0 0' }, role: 'alert' }, error) : null,
         h('div', { className: 'presets', style: { marginTop: '8px' } },
           presets.map(function (p) {
             return h('button', {
               key: p[1], type: 'button', className: 'preset',
-              onClick: function () { field('budgetMax', String(p[1])); }
+              onClick: function () { field('budgetMax', String(p[1])); setError(''); }
             }, p[0]);
           })
         )
@@ -722,6 +735,11 @@
     }
 
     function setField(key, value) {
+      var numericKeys = ['year', 'price', 'mileage', 'engine', 'power'];
+      if (numericKeys.indexOf(key) !== -1 && value !== '') {
+        var n = Number(value);
+        if (isNaN(n) || !isFinite(n) || n < 0) return;
+      }
       var next = Object.assign({}, draft);
       next[key] = value;
       setDraft(next);
@@ -731,6 +749,17 @@
       if (!draft.make.trim() && !draft.model.trim()) {
         setError('Add at least a make or a model so you can tell the cars apart.');
         return;
+      }
+      var numericKeys = ['year', 'price', 'mileage', 'engine', 'power'];
+      for (var nk = 0; nk < numericKeys.length; nk++) {
+        var kv = draft[numericKeys[nk]];
+        if (kv !== '' && kv != null) {
+          var kn = Number(kv);
+          if (isNaN(kn) || !isFinite(kn) || kn < 0) {
+            setError('Please enter valid, non-negative values for numeric fields.');
+            return;
+          }
+        }
       }
       if (!draft.id && props.compare.length >= 4) {
         setError('You can compare up to four cars. Remove one first.');
@@ -780,16 +809,16 @@
                   return h(TextInput, { id: p.id, value: draft.model, placeholder: 'Corolla Altis', onChange: function (v) { setField('model', v); } });
                 }),
                 h(Field, { label: 'Model year' }, function (p) {
-                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: draft.year, placeholder: '2019', onChange: function (v) { setField('year', v); } });
+                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, value: draft.year, placeholder: '2019', onChange: function (v) { setField('year', v); } });
                 }),
                 h(Field, { label: 'Price (PKR)' }, function (p) {
-                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: draft.price, placeholder: 'as asked by the seller', onChange: function (v) { setField('price', v); } });
+                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, value: draft.price, placeholder: 'as asked by the seller', onChange: function (v) { setField('price', v); } });
                 }),
                 h(Field, { label: 'Mileage (km)' }, function (p) {
-                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: draft.mileage, placeholder: '48000', onChange: function (v) { setField('mileage', v); } });
+                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, value: draft.mileage, placeholder: '48000', onChange: function (v) { setField('mileage', v); } });
                 }),
                 h(Field, { label: 'Engine (cc)' }, function (p) {
-                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: draft.engine, placeholder: '1500', onChange: function (v) { setField('engine', v); } });
+                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, value: draft.engine, placeholder: '1500', onChange: function (v) { setField('engine', v); } });
                 }),
                 h(Field, { label: 'Fuel' }, function (p) {
                   return h(SelectInput, { id: p.id, value: draft.fuel, options: [['', '—'], 'Petrol', 'Diesel', 'Hybrid', 'Electric', 'CNG', 'LPG'], onChange: function (v) { setField('fuel', v); } });
@@ -801,7 +830,7 @@
                   return h(SelectInput, { id: p.id, value: draft.body, options: [['', '—'], 'Sedan', 'Hatchback', 'SUV', 'Van', 'Pickup', 'Coupe'], onChange: function (v) { setField('body', v); } });
                 }),
                 h(Field, { label: 'Power (hp)' }, function (p) {
-                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: draft.power, placeholder: '121', onChange: function (v) { setField('power', v); } });
+                  return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, value: draft.power, placeholder: '121', onChange: function (v) { setField('power', v); } });
                 })
               ),
               h('div', { className: 'field', style: { marginTop: '16px' } },
@@ -890,17 +919,22 @@
     var setV = state[1];
 
     function setField(key, value) {
+      var numericKeys = ['price', 'registration', 'insurance', 'inspection', 'repairs', 'accessories', 'downPct', 'rate', 'months'];
+      if (numericKeys.indexOf(key) !== -1 && value !== '') {
+        var n = Number(value);
+        if (isNaN(n) || !isFinite(n) || n < 0) return;
+      }
       var next = Object.assign({}, v);
       next[key] = value;
       setV(next);
     }
 
-    var price = num(v.price) || 0;
-    var registration = num(v.registration) || 0;
-    var insurance = num(v.insurance) || 0;
-    var inspection = num(v.inspection) || 0;
-    var repairs = num(v.repairs) || 0;
-    var accessories = num(v.accessories) || 0;
+    var price = Math.max(0, num(v.price) || 0);
+    var registration = Math.max(0, num(v.registration) || 0);
+    var insurance = Math.max(0, num(v.insurance) || 0);
+    var inspection = Math.max(0, num(v.inspection) || 0);
+    var repairs = Math.max(0, num(v.repairs) || 0);
+    var accessories = Math.max(0, num(v.accessories) || 0);
 
     var extras = registration + insurance + inspection + repairs + accessories;
     var total = price + extras;
@@ -915,11 +949,13 @@
     if (financed > 0 && months > 0) {
       var r = rate / 1200;
       monthly = r > 0 ? financed * r / (1 - Math.pow(1 + r, -months)) : financed / months;
+      if (!isFinite(monthly)) monthly = 0;
     }
     var totalPaid = down + monthly * months;
     var markup = totalPaid > 0 ? Math.max(totalPaid - total, 0) : 0;
 
     function money(n) {
+      if (n === '' || n == null || isNaN(n) || !isFinite(n)) return 'Rs 0';
       return 'Rs ' + Math.round(n).toLocaleString('en-US');
     }
 
@@ -948,19 +984,19 @@
             ),
             h('div', { className: 'grid-2' },
               h(Field, { label: 'Registration & transfer' }, function (p) {
-                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: v.registration, placeholder: '0', onChange: function (x) { setField('registration', x); } });
+                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, value: v.registration, placeholder: '0', onChange: function (x) { setField('registration', x); } });
               }),
               h(Field, { label: 'Insurance' }, function (p) {
-                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: v.insurance, placeholder: '0', onChange: function (x) { setField('insurance', x); } });
+                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, value: v.insurance, placeholder: '0', onChange: function (x) { setField('insurance', x); } });
               }),
               h(Field, { label: 'Inspection / mechanic' }, function (p) {
-                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: v.inspection, placeholder: '0', onChange: function (x) { setField('inspection', x); } });
+                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, value: v.inspection, placeholder: '0', onChange: function (x) { setField('inspection', x); } });
               }),
               h(Field, { label: 'Immediate repairs' }, function (p) {
-                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: v.repairs, placeholder: '0', onChange: function (x) { setField('repairs', x); } });
+                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, value: v.repairs, placeholder: '0', onChange: function (x) { setField('repairs', x); } });
               }),
               h(Field, { label: 'Accessories / extras' }, function (p) {
-                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', value: v.accessories, placeholder: '0', onChange: function (x) { setField('accessories', x); } });
+                return h(TextInput, { id: p.id, type: 'number', inputMode: 'numeric', min: 0, value: v.accessories, placeholder: '0', onChange: function (x) { setField('accessories', x); } });
               })
             )
           ),
