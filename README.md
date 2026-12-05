@@ -1,111 +1,137 @@
-# QUA
+# QUA 2.0
 
-**Your journey to the right car starts here.**
+**Buy with clarity.** A buyer-assistance platform for Pakistan, not a dealership
+and not a listing site.
 
-QUA is a free car discovery platform for Pakistan. It is **not** a dealership and
-**does not host vehicle listings**. The reader sets a budget and a few
-requirements; QUA turns them into filtered searches on external marketplaces
-(PakWheels and OLX Pakistan) and gets out of the way.
+QUA turns a buyer's requirements into filtered PakWheels and OLX searches, shows
+the real cost of ownership, tests a seller's claims, describes a user-supplied
+comparable sample, and reviews visible photo concerns. The marketplaces hold the
+cars; QUA prepares the decision.
 
-Static site: no build step, no backend, no dependencies to install. It runs
-directly from GitHub Pages.
+The site is a static GitHub Pages project with no build step. It runs directly
+from the repository root. Optional AI routes live in `worker/` and stay off until
+an owner configures them.
 
-## What it does
+## Routes
 
-| Feature | Where |
+| Hash | Feature |
 |---|---|
-| Smart Car Finder → prepared PakWheels / OLX searches | `#` (home) |
-| Saved searches (localStorage) | Home, below the finder |
-| Manual comparison of up to four cars | `#compare` |
-| Car budget calculator (on-road cost + financing) | `#budget` |
-| Inspection and buying checklist | `#checklist` |
-| Fraud awareness and safety guidance | `#safety` |
-| Light and dark themes | Header toggle |
+| `#` | Cinematic home, Smart Car Finder, saved searches, ownership teaser |
+| `#find` | Search builder and PakWheels / OLX links |
+| `#ownership` | Ownership Lab: on-road, monthly, depreciation, affordability |
+| `#budget` | Backward-compatible alias of `#ownership` |
+| `#garage` | Personal Garage: vehicles, comparisons, searches, plan, inspection log |
+| `#intelligence` | Trilingual advisor (English, Roman Urdu, Urdu) |
+| `#truth` | Seller-claim analysis with cautious BUY / NEGOTIATE / WALK AWAY |
+| `#market` | Market Intelligence using only the buyer's comparables |
+| `#vision` | Consent-gated visible-condition review of up to three photos |
+| `#compare` | Manual comparison of up to four cars |
+| `#checklist` | 41-point inspection checklist, saved locally |
+| `#safety` | Fraud and buying-safety guidance |
+| `#about` | Product principles |
+| `#privacy` | Data and AI privacy statement |
 
-## What it deliberately does not do
-
-- No inventory, listings, prices, mileages, seller names or availability.
-- No vehicle specification database. The comparison table is filled in by the
-  reader from the advert, the documents, or a test drive.
-- No scraping. Links are constructed from the reader's inputs using each
-  marketplace's own search URL format.
-- No accounts, no tracking, no analytics, no contact forms.
+Unknown hashes show a 404 with links back to the Finder.
 
 ## Files
 
 ```
-index.html      page shell, metadata, theme boot script
-styles.css      design system, light and dark themes
-qua-data.js     filter options, city slugs, URL builders, checklist/safety copy
-app.js          React components and hash router
-assets/         brand visuals (created for QUA) and the favicon
-sitemap.xml     the one indexed URL
-.nojekyll       serve files verbatim on GitHub Pages
-google54c0c91718d6db2c.html   Search Console verification — do not rename
+index.html                 shell, metadata, theme boot, module entry
+styles/tokens.css          design tokens, dark and light themes
+styles/base.css            reset, typography, layout, accessibility
+styles/components.css      navigation, cards, forms, tables, controls
+styles/pages.css           page compositions and responsive rules
+js/app.js                  hash router, header, drawer, footer, local state
+js/config.js               public runtime config (never a secret)
+js/ai/client.js            Worker fetch wrapper and typed errors
+js/core/                   pure logic: finder, ownership, market, truth, garage
+js/ui/                     React primitives, icons and SVG charts
+js/views/                  one module per route
+qua-data.js                untouched marketplace URL engine and legacy copy
+worker/                    optional Cloudflare Worker AI gateway
+tests/urls.test.js         permanent 1.0.0 URL contract
+tests/core.test.mjs        ownership, market, truth, garage, advisor tests
+tests/fixtures/            frozen 1.0.0 baselines
+assets/                    brand photography and favicon
+sitemap.xml                the one canonical URL
+google54c0c91718d6db2c.html  Search Console verification — do not rename
+.nojekyll                  serve files verbatim on GitHub Pages
 ```
 
-React 18.3.1 and ReactDOM are loaded from cdnjs; components are written with
-`React.createElement`, so no JSX toolchain is needed.
+React 18.3.1 and ReactDOM are loaded from cdnjs. Components use
+`React.createElement`; there is no JSX toolchain and no bundler.
 
-## How the marketplace links are built
+## What is local, what is optional
 
-`qua-data.js` holds the only URL logic:
+- Saved searches, Garage vehicles, comparisons, checklist ticks, purchase plan
+  and theme are stored in `localStorage` on the user's device.
+- No account, analytics, tracking pixel, contact form or server copy of user data.
+- The AI views work without a Worker: they use deterministic rules, maths and
+  checklists. `js/config.js` leaves `workerUrl` empty by default.
+- When a Worker is configured, text is redacted and photos require explicit
+  consent. See `worker/README.md` for secrets, D1, quotas and deployment.
 
-- **PakWheels** — path segments `ct_<city>/mk_<make>/md_<model>/`, with
-  `pr_from`, `pr_to`, `yr_from`, `yr_to` and `ml_to` query parameters. These
-  names come from PakWheels' own search form.
-- **OLX Pakistan** — `/<city>_<geoID>/cars_c84/q-<make>-<model>` with a single
-  `filter` parameter holding comma-separated filters: `make_eq_<id>`,
-  `price_min_`, `price_max_`, `price_between_<min>_to_<max>`, `year_min_`,
-  `year_max_`, `year_between_<from>_to_<to>`, `mileage_max_` and
-  `transmission_eq_automatic|manual`.
+## Marketplace URL contract
 
-  The city geo IDs and the 50 make IDs are copied from OLX's own location links
-  and make filter; OLX rejects a value it does not recognise by returning zero
-  cars, so QUA only writes an ID it holds and leaves everything else (an unknown
-  make, a model with no make, fuel, body type) on the “set these on the site”
-  list. A make + model pair becomes OLX's free-text `/q-` path segment rather than
-  a guessed catalogue ID. Fuel and body type have no working link filter
-  (`body_type_eq_sedan` returns zero cars and `fuel_eq_hybrid` is ignored), so
-  they are never sent.
+`qua-data.js` remains the source of truth for URL generation:
 
-Every result screen shows what was carried in the link and what still needs
-setting on the site, plus a copyable plain-text brief. QUA never implies that a
-marketplace search is live inventory.
+- **PakWheels** — `ct_<city>/mk_<make>/md_<model>/` with `pr_from`, `pr_to`,
+  `yr_from`, `yr_to`, `ml_to`.
+- **OLX** — `/<city>_<geoID>/cars_c84/q-<make>-<model>` with one `filter`
+  parameter: `make_eq_<id>`, price/year/mileage ranges and transmission.
+  Unknown makes, fuel and body type are listed as filters to set on the site.
+
+`tests/urls.test.js` extracts the live `pendingFor()` implementation from
+`js/core/finder.js` and checks 14,256 PakWheels and 15 OLX cases against the
+frozen `qua-1.0.0` baseline. Do not edit the fixtures to make a change pass.
 
 ## Local development
 
 ```bash
-python3 -m http.server 3000     # then open http://localhost:3000
+python3 -m http.server 3000
+# open http://localhost:3000
 ```
 
-No install, no build. Any static file server works.
+Unit tests need Node 20+:
+
+```bash
+node --test tests/urls.test.js tests/core.test.mjs
+cd worker && npm test
+```
+
+The frontend does not need `npm install`. The Worker tests use mocks and need no
+Cloudflare account or API key.
+
+## AI gateway
+
+The Worker exposes `/api/health`, `/api/advisor`, `/api/truth`, `/api/market` and
+`/api/vision`. Gemini is primary, Workers AI is the text fallback, and the
+browser always keeps a deterministic fallback. AI is disabled by default; set
+`AI_ENABLED=true` only after creating the D1 rate-limit table.
+
+Follow `worker/README.md`. Never put a key in `index.html`, `js/config.js`, a
+commit, or chat. Use `wrangler secret put`.
 
 ## Deployment
 
-GitHub Pages serves this repository root. To publish, the changes must reach
-`main`:
-
-1. Merge the working branch into `main`.
-2. Pages rebuilds automatically; the site lives at
-   `https://qaziumerasim-byte.github.io/meridian-motors/`.
+GitHub Pages serves the repository root. To publish, the changes must reach
+`main`; this branch is intentionally not merged or deployed. Pages rebuilds
+automatically.
 
 `google54c0c91718d6db2c.html` must stay at the repository root, byte for byte.
-It verifies the Search Console property for that URL.
+It verifies the Search Console property.
 
-## Backup
+## Compatibility and backup
 
-The pre-QUA site is preserved on the branch `legacy/meridian-motors` (commit
-`73fafd7`) and as a ZIP in `backups/meridian-motors-legacy-2026-12-04.zip`.
-That ZIP is a working file and is not part of the deployed site.
+- Every 1.0.0 hash route still resolves; `#budget` aliases the Ownership Lab.
+- The pre-QUA site is preserved on `legacy/meridian-motors` (`73fafd7`) and the
+  approved 1.0.0 state is tagged `qua-1.0.0`.
+- Backups remain working files in `backups/` and are not deployed.
 
-## Photography
+## Photography and trademarks
 
-Images in `assets/` were generated for QUA and are used as brand visuals. They
-do not depict any specific car offered for sale, and no photograph is presented
-as a listing.
-
-## Trademarks
+Photography in `assets/` was created for QUA as brand imagery. It does not depict
+a specific car for sale and is not presented as a listing.
 
 PakWheels and OLX Pakistan are independent third-party marketplaces. QUA is not
 affiliated with, endorsed by, or partnered with either of them.

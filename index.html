@@ -1,39 +1,49 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>QUA — Your Journey to the Right Car Starts Here</title>
-<meta name="description" content="QUA is a free car discovery platform for Pakistan. Set your budget and requirements, compare up to four cars side by side, and open matching searches on PakWheels and OLX Pakistan. QUA hosts no listings and sells no cars.">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
-<meta property="og:title" content="QUA — Your Journey to the Right Car Starts Here">
-<meta property="og:description" content="Set your requirements, compare cars side by side, and continue your search on PakWheels or OLX Pakistan. QUA is a discovery platform, not a dealership.">
+<title>QUA — Buy with clarity | Automotive intelligence for Pakistan</title>
+<meta name="description" content="QUA is a buyer-assistance platform for Pakistan. Find the right car, understand ownership costs, test seller claims and prepare better marketplace searches on PakWheels and OLX. QUA hosts no listings and sells no cars.">
+<meta name="theme-color" content="#08090b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f2eb" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<meta property="og:title" content="QUA — Buy with clarity">
+<meta property="og:description" content="Find the right car, understand what it really costs, and test the seller’s story before money changes hands. A buyer-assistance platform for Pakistan.">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="preload" as="image" href="assets/hero.jpg" fetchpriority="high">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/tokens.css?v=10">
+<link rel="stylesheet" href="styles/base.css?v=10">
+<link rel="stylesheet" href="styles/components.css?v=10">
+<link rel="stylesheet" href="styles/pages.css?v=10">
 <script>
-/* Apply the saved theme before first paint so there is no flash. */
+/* Apply the saved theme before first paint. Dark is the default. */
 (function () {
   try {
     var saved = localStorage.getItem('qua_theme');
-    var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.setAttribute('data-theme', saved || (dark ? 'dark' : 'light'));
+    document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
   } catch (e) {
-    document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.setAttribute('data-theme', 'dark');
   }
 })();
 </script>
 </head>
 <body>
-<a class="skip" href="#main" onclick="var m=document.getElementById('main');if(m){event.preventDefault();m.focus();}">Skip to content</a>
+<a class="skip" href="#main">Skip to content</a>
 <div id="root"></div>
+<noscript>
+  <div style="max-width:640px;margin:80px auto;padding:24px;font-family:system-ui,sans-serif">
+    <h1>QUA needs JavaScript</h1>
+    <p>The Finder, calculators and Garage run in your browser. Enable JavaScript to use QUA. No account or download is required.</p>
+  </div>
+</noscript>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="qua-data.js"></script>
-<script src="app.js"></script>
+<script type="module" src="js/app.js?v=2"></script>
 </body>
 </html>

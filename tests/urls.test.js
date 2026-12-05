@@ -29,7 +29,7 @@ const ROOT = path.resolve(__dirname, '..');
 const BASELINE_PATH = path.join(__dirname, 'fixtures', 'qua-data-1.0.0.js');
 const OLX_FIXTURE_PATH = path.join(__dirname, 'fixtures', 'olx-1.0.0.json');
 const CURRENT_PATH = path.join(ROOT, 'qua-data.js');
-const APP_PATH = path.join(ROOT, 'app.js');
+const FINDER_PATH = path.join(ROOT, 'js', 'core', 'finder.js');
 
 /* sha256 of qua-data.js at qua-1.0.0 (commit 008654a). */
 const BASELINE_SHA256 = '5a02d5b93c81dec40a427642c3e4701946bfaade4f59220792b110551173d8d1';
@@ -48,15 +48,15 @@ function loadQua(file) {
 }
 
 /* Pull pendingFor() out of the real UI so the test does not drift from a copy. */
-function extractPendingFor(Q) {
-  const source = fs.readFileSync(APP_PATH, 'utf8');
+function extractPendingFor() {
+  const source = fs.readFileSync(FINDER_PATH, 'utf8');
   const start = source.indexOf('function pendingFor(');
-  const end = source.indexOf('\n  function Destinations(');
+  const end = source.indexOf('\n}\n\nexport { pendingFor };', start);
   assert.ok(
     start !== -1 && end > start,
-    'pendingFor() moved or was renamed in app.js; update extractPendingFor() in tests/urls.test.js'
+    'pendingFor() moved or was renamed in js/core/finder.js; update extractPendingFor() in tests/urls.test.js'
   );
-  return vm.runInNewContext('(' + source.slice(start, end).trim() + ')', { Q });
+  return vm.runInNewContext('(' + source.slice(start, end + 2).trim() + ')', {});
 }
 
 function pakwheelsSnapshot(Q, raw) {
@@ -158,7 +158,7 @@ test('representative PakWheels URL is byte-identical to the approved output', fu
 
 test('15 OLX edge cases are identical to the qua-1.0.0 baseline', function () {
   const current = loadQua(CURRENT_PATH);
-  const pendingFor = extractPendingFor(current);
+  const pendingFor = extractPendingFor();
   const fixture = JSON.parse(fs.readFileSync(OLX_FIXTURE_PATH, 'utf8'));
 
   assert.equal(fixture.length, 15, 'OLX fixture case count changed');
@@ -167,8 +167,8 @@ test('15 OLX edge cases are identical to the qua-1.0.0 baseline', function () {
     const actual = {
       url: current.olxUrl(expected.raw),
       carried: current.carried(expected.raw).olx,
-      olxPending: pendingFor('olx', current.normalise(expected.raw)),
-      pakwheelsPending: pendingFor('pakwheels', current.normalise(expected.raw)),
+      olxPending: pendingFor('olx', current.normalise(expected.raw), current),
+      pakwheelsPending: pendingFor('pakwheels', current.normalise(expected.raw), current),
       dataPending: current.pending(expected.raw)
     };
     /* Compare serialised values: arrays from the vm context have a different

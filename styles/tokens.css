@@ -1,0 +1,119 @@
+/* ==========================================================================
+   QUA 2.0 — design tokens
+   Dark-first. Deep black, charcoal, ivory and restrained champagne gold.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-ui: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-data: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --step--1: clamp(0.78rem, 0.76rem + 0.1vw, 0.84rem);
+  --step-0: clamp(0.95rem, 0.92rem + 0.15vw, 1.02rem);
+  --step-1: clamp(1.1rem, 1.02rem + 0.35vw, 1.28rem);
+  --step-2: clamp(1.35rem, 1.2rem + 0.7vw, 1.7rem);
+  --step-3: clamp(1.7rem, 1.4rem + 1.3vw, 2.35rem);
+  --step-4: clamp(2.1rem, 1.6rem + 2.2vw, 3.2rem);
+  --step-5: clamp(2.6rem, 1.8rem + 3.6vw, 4.6rem);
+  --step-6: clamp(3rem, 1.8rem + 5vw, 6rem);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 56px;
+  --space-9: 72px;
+  --space-10: 96px;
+  --space-11: 128px;
+
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --wrap: 1240px;
+  --gutter: 24px;
+  --header-h: 76px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-fast: 160ms;
+  --t-med: 280ms;
+  --t-slow: 520ms;
+}
+
+[data-theme='dark'] {
+  --bg: #08090b;
+  --bg-2: #0c0e12;
+  --surface: #111318;
+  --surface-2: #171a20;
+  --surface-3: #1e2229;
+  --surface-4: #262b33;
+  --ink: #f3f0e9;
+  --ink-2: #dedad1;
+  --muted: #a0a6af;
+  --faint: #727983;
+  --line: #242930;
+  --line-2: #333941;
+  --gold: #c9a96a;
+  --gold-2: #e5cf9f;
+  --gold-3: #8f7442;
+  --gold-soft: rgba(201, 169, 106, 0.13);
+  --gold-line: rgba(201, 169, 106, 0.34);
+  --ok: #7cc4a0;
+  --ok-soft: rgba(124, 196, 160, 0.12);
+  --warn: #e0b070;
+  --warn-soft: rgba(224, 176, 112, 0.12);
+  --bad: #e58f8f;
+  --bad-soft: rgba(229, 143, 143, 0.12);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 26px 60px -34px rgba(0, 0, 0, 0.95);
+  --shadow-3: 0 40px 100px -50px rgba(0, 0, 0, 1);
+  --header-bg: rgba(8, 9, 11, 0.82);
+  --sheet: rgba(13, 15, 19, 0.98);
+  --img-overlay: linear-gradient(180deg, rgba(8, 9, 11, 0.05), rgba(8, 9, 11, 0.9));
+  --grid-line: rgba(255, 255, 255, 0.035);
+  --hero-glow: radial-gradient(900px 520px at 82% 10%, rgba(201, 169, 106, 0.18), transparent 66%);
+  --grain-opacity: 0.05;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f5f2eb;
+  --bg-2: #efebe2;
+  --surface: #ffffff;
+  --surface-2: #fbf8f1;
+  --surface-3: #f2eee5;
+  --surface-4: #e9e3d7;
+  --ink: #14161a;
+  --ink-2: #2b2f36;
+  --muted: #616873;
+  --faint: #878d96;
+  --line: #e2ddd1;
+  --line-2: #d0c9ba;
+  --gold: #9a7736;
+  --gold-2: #7d5f27;
+  --gold-3: #c3a366;
+  --gold-soft: rgba(154, 119, 54, 0.1);
+  --gold-line: rgba(154, 119, 54, 0.28);
+  --ok: #2f6b4f;
+  --ok-soft: rgba(47, 107, 79, 0.1);
+  --warn: #8a5a16;
+  --warn-soft: rgba(138, 90, 22, 0.1);
+  --bad: #9a3a3a;
+  --bad-soft: rgba(154, 58, 58, 0.1);
+  --shadow-1: 0 1px 2px rgba(20, 22, 26, 0.07);
+  --shadow-2: 0 24px 54px -34px rgba(20, 22, 26, 0.35);
+  --shadow-3: 0 40px 90px -50px rgba(20, 22, 26, 0.45);
+  --header-bg: rgba(245, 242, 235, 0.86);
+  --sheet: rgba(255, 255, 255, 0.99);
+  --img-overlay: linear-gradient(180deg, rgba(20, 22, 26, 0.02), rgba(20, 22, 26, 0.72));
+  --grid-line: rgba(20, 22, 26, 0.04);
+  --hero-glow: radial-gradient(900px 520px at 82% 10%, rgba(154, 119, 54, 0.13), transparent 66%);
+  --grain-opacity: 0.035;
+}
