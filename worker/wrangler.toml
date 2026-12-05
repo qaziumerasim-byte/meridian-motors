@@ -1,0 +1,32 @@
+name = "qua-ai"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[observability]
+enabled = true
+
+# Workers AI text fallback. The free allocation is limited; see worker/README.md.
+[ai]
+binding = "AI"
+
+# D1 stores daily counters only. It never stores prompts, photos or IP addresses.
+[[d1_databases]]
+binding = "DB"
+database_name = "qua-rate-limits"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[vars]
+# Safe default: AI stays off until you explicitly switch it on.
+AI_ENABLED = "false"
+AI_KILL_SWITCH = "false"
+ALLOWED_ORIGINS = "https://qaziumerasim-byte.github.io,http://localhost:3000,http://127.0.0.1:3000"
+GEMINI_MODEL = "gemini-2.5-flash-lite"
+WORKERS_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
+RATE_LIMIT_PER_IP = "12"
+RATE_LIMIT_GLOBAL = "120"
+AI_TIMEOUT_MS = "15000"
+VISION_MAX_BYTES = "8000000"
+
+# Secrets, set with `wrangler secret put` and never committed:
+#   GEMINI_API_KEY     Google AI Studio key (free tier)
+#   RATE_LIMIT_SALT    random string used to hash IPs before counting

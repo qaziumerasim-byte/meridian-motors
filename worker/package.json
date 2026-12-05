@@ -1,0 +1,15 @@
+{
+  "name": "qua-ai",
+  "private": true,
+  "type": "module",
+  "version": "2.0.0",
+  "description": "QUA 2.0 AI gateway: Gemini primary, Workers AI text fallback, D1 rate limits.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
