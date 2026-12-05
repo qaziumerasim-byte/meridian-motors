@@ -1,0 +1,313 @@
+[
+  {
+    "label": "Exact search: Honda City, Karachi, PKR 30-50 lakh",
+    "raw": {
+      "make": "Honda",
+      "model": "City",
+      "city": "karachi",
+      "budgetMin": "3000000",
+      "budgetMax": "5000000"
+    },
+    "url": "https://www.olx.com.pk/karachi_g4060695/cars_c84/q-honda-city?filter=make_eq_cars-honda%2Cprice_between_3000000_to_5000000",
+    "carried": [
+      "City",
+      "Make",
+      "Model",
+      "Budget"
+    ],
+    "olxPending": [],
+    "pakwheelsPending": [],
+    "dataPending": [
+      "City: karachi",
+      "Budget: PKR 30 lakh to PKR 50 lakh"
+    ]
+  },
+  {
+    "label": "Empty filters",
+    "raw": {},
+    "url": "https://www.olx.com.pk/cars_c84",
+    "carried": [],
+    "olxPending": [],
+    "pakwheelsPending": [],
+    "dataPending": []
+  },
+  {
+    "label": "City only (Lahore)",
+    "raw": {
+      "city": "lahore"
+    },
+    "url": "https://www.olx.com.pk/lahore_g4060673/cars_c84",
+    "carried": [
+      "City"
+    ],
+    "olxPending": [],
+    "pakwheelsPending": [],
+    "dataPending": [
+      "City: lahore"
+    ]
+  },
+  {
+    "label": "Model without make",
+    "raw": {
+      "model": "City",
+      "city": "karachi"
+    },
+    "url": "https://www.olx.com.pk/karachi_g4060695/cars_c84",
+    "carried": [
+      "City"
+    ],
+    "olxPending": [
+      "Model: City (add a make to link it directly)"
+    ],
+    "pakwheelsPending": [
+      "Model: City"
+    ],
+    "dataPending": [
+      "City: karachi",
+      "Model: City (add a make to link it directly)"
+    ]
+  },
+  {
+    "label": "Unknown make",
+    "raw": {
+      "make": "Ferrari",
+      "city": "karachi"
+    },
+    "url": "https://www.olx.com.pk/karachi_g4060695/cars_c84",
+    "carried": [
+      "City"
+    ],
+    "olxPending": [
+      "Make: Ferrari (not in OLX’s make list)"
+    ],
+    "pakwheelsPending": [],
+    "dataPending": [
+      "City: karachi"
+    ]
+  },
+  {
+    "label": "Unknown make + model",
+    "raw": {
+      "make": "Ferrari",
+      "model": "488",
+      "city": "karachi",
+      "budgetMax": "90000000"
+    },
+    "url": "https://www.olx.com.pk/karachi_g4060695/cars_c84/q-ferrari-488?filter=price_max_90000000",
+    "carried": [
+      "City",
+      "Model",
+      "Budget"
+    ],
+    "olxPending": [
+      "Make: Ferrari (not in OLX’s make list)"
+    ],
+    "pakwheelsPending": [],
+    "dataPending": [
+      "City: karachi",
+      "Budget: up to PKR 9 crore"
+    ]
+  },
+  {
+    "label": "Mercedes-Benz alias",
+    "raw": {
+      "make": "Mercedes-Benz",
+      "model": "C 200"
+    },
+    "url": "https://www.olx.com.pk/cars_c84/q-mercedes-benz-c-200?filter=make_eq_mercedes",
+    "carried": [
+      "Make",
+      "Model"
+    ],
+    "olxPending": [],
+    "pakwheelsPending": [],
+    "dataPending": []
+  },
+  {
+    "label": "Full composite",
+    "raw": {
+      "make": "honda",
+      "model": "city",
+      "city": "Karachi",
+      "budgetMin": "3000000",
+      "budgetMax": "5000000",
+      "yearFrom": "2015",
+      "yearTo": "2023",
+      "mileageMax": "100000",
+      "transmission": "Automatic",
+      "fuel": "Hybrid",
+      "body": "Sedan"
+    },
+    "url": "https://www.olx.com.pk/karachi_g4060695/cars_c84/q-honda-city?filter=make_eq_cars-honda%2Cprice_between_3000000_to_5000000%2Cyear_between_2015_to_2023%2Cmileage_max_100000%2Ctransmission_eq_automatic",
+    "carried": [
+      "City",
+      "Make",
+      "Model",
+      "Budget",
+      "Year",
+      "Maximum mileage",
+      "Transmission"
+    ],
+    "olxPending": [
+      "Fuel: Hybrid",
+      "Body type: Sedan"
+    ],
+    "pakwheelsPending": [
+      "Fuel: Hybrid",
+      "Transmission: Automatic",
+      "Body type: Sedan"
+    ],
+    "dataPending": [
+      "City: Karachi",
+      "Budget: PKR 30 lakh to PKR 50 lakh",
+      "Model year: 2015 to 2023",
+      "Maximum mileage: 100,000 km",
+      "Fuel: Hybrid",
+      "Transmission: Automatic",
+      "Body type: Sedan"
+    ]
+  },
+  {
+    "label": "Budget min only",
+    "raw": {
+      "city": "islamabad",
+      "budgetMin": "4000000"
+    },
+    "url": "https://www.olx.com.pk/islamabad_g4060615/cars_c84?filter=price_min_4000000",
+    "carried": [
+      "City",
+      "Budget"
+    ],
+    "olxPending": [],
+    "pakwheelsPending": [],
+    "dataPending": [
+      "City: islamabad",
+      "Budget: from PKR 40 lakh"
+    ]
+  },
+  {
+    "label": "Budget max only",
+    "raw": {
+      "city": "islamabad",
+      "budgetMax": "2500000"
+    },
+    "url": "https://www.olx.com.pk/islamabad_g4060615/cars_c84?filter=price_max_2500000",
+    "carried": [
+      "City",
+      "Budget"
+    ],
+    "olxPending": [],
+    "pakwheelsPending": [],
+    "dataPending": [
+      "City: islamabad",
+      "Budget: up to PKR 25 lakh"
+    ]
+  },
+  {
+    "label": "Year range",
+    "raw": {
+      "city": "multan",
+      "yearFrom": "2018",
+      "yearTo": "2022"
+    },
+    "url": "https://www.olx.com.pk/multan_g4060675/cars_c84?filter=year_between_2018_to_2022",
+    "carried": [
+      "City",
+      "Year"
+    ],
+    "olxPending": [],
+    "pakwheelsPending": [],
+    "dataPending": [
+      "City: multan",
+      "Model year: 2018 to 2022"
+    ]
+  },
+  {
+    "label": "Year from only",
+    "raw": {
+      "city": "multan",
+      "yearFrom": "2018"
+    },
+    "url": "https://www.olx.com.pk/multan_g4060675/cars_c84?filter=year_min_2018",
+    "carried": [
+      "City",
+      "Year"
+    ],
+    "olxPending": [],
+    "pakwheelsPending": [],
+    "dataPending": [
+      "City: multan",
+      "Model year: 2018 or newer"
+    ]
+  },
+  {
+    "label": "Year to only",
+    "raw": {
+      "city": "multan",
+      "yearTo": "2015"
+    },
+    "url": "https://www.olx.com.pk/multan_g4060675/cars_c84?filter=year_max_2015",
+    "carried": [
+      "City",
+      "Year"
+    ],
+    "olxPending": [],
+    "pakwheelsPending": [],
+    "dataPending": [
+      "City: multan",
+      "Model year: 2015 or older"
+    ]
+  },
+  {
+    "label": "Manual transmission + whitespace",
+    "raw": {
+      "city": " quetta ",
+      "mileageMax": " 60000 ",
+      "transmission": "Manual",
+      "make": " suzuki ",
+      "model": " alto "
+    },
+    "url": "https://www.olx.com.pk/quetta_g4060602/cars_c84/q-suzuki-alto?filter=make_eq_cars-suzuki%2Cmileage_max_60000%2Ctransmission_eq_manual",
+    "carried": [
+      "City",
+      "Make",
+      "Model",
+      "Maximum mileage",
+      "Transmission"
+    ],
+    "olxPending": [],
+    "pakwheelsPending": [
+      "Transmission: Manual"
+    ],
+    "dataPending": [
+      "City: quetta",
+      "Maximum mileage: 60,000 km",
+      "Transmission: Manual"
+    ]
+  },
+  {
+    "label": "Fuel and body only (no link filter)",
+    "raw": {
+      "city": "sukkur",
+      "fuel": "Electric",
+      "body": "SUV"
+    },
+    "url": "https://www.olx.com.pk/sukkur_g4060702/cars_c84",
+    "carried": [
+      "City"
+    ],
+    "olxPending": [
+      "Fuel: Electric",
+      "Body type: SUV"
+    ],
+    "pakwheelsPending": [
+      "Fuel: Electric",
+      "Body type: SUV"
+    ],
+    "dataPending": [
+      "City: sukkur",
+      "Fuel: Electric",
+      "Body type: SUV"
+    ]
+  }
+]
