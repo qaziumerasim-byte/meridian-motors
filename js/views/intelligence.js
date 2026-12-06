@@ -1,6 +1,7 @@
 import { h, React, Button, Field, NumberInput, Select, Panel, Badge, Notice, TextBlocks, Textarea, Icon } from '../ui/components.js';
 import { useApp } from '../core/context.js';
 import { adviseFallback } from '../core/advisor.js';
+import { recommendCars } from '../core/cars.js';
 import { askAdvisor, aiConfigured, health, isRateLimited, isAiDisabled, isTurnstileProblem } from '../ai/client.js';
 import { useTurnstileGate } from '../ai/turnstile.js';
 import { moneyShort } from '../core/format.js';
@@ -80,10 +81,11 @@ export function IntelligencePage() {
       const response = await askAdvisor({ brief, messages: [], language: brief.language, turnstileToken: gate.token });
       const data = response.data || {};
       setResult({
-        mode: response.mode || 'gemini',
+        mode: response.mode || 'workers-ai',
         language: brief.language,
         answer: Array.isArray(data.answer) ? data.answer : [String(data.answer || '')].filter(Boolean),
         segments: Array.isArray(data.segments) ? data.segments : [],
+        recommendations: recommendCars(brief, window.QUA),
         questions: Array.isArray(data.questions) ? data.questions : [],
         assumptions: Array.isArray(data.assumptions) ? data.assumptions : [],
         limitations: Array.isArray(data.limitations) ? data.limitations : []
@@ -126,10 +128,11 @@ export function IntelligencePage() {
       const response = await askAdvisor({ brief, messages: nextMessages, language: brief.language, turnstileToken: gate.token });
       const data = response.data || {};
       setResult({
-        mode: response.mode || 'gemini',
+        mode: response.mode || 'workers-ai',
         language: brief.language,
         answer: Array.isArray(data.answer) ? data.answer : [String(data.answer || '')].filter(Boolean),
         segments: Array.isArray(data.segments) ? data.segments : [],
+        recommendations: recommendCars(brief, window.QUA),
         questions: Array.isArray(data.questions) ? data.questions : [],
         assumptions: Array.isArray(data.assumptions) ? data.assumptions : [],
         limitations: Array.isArray(data.limitations) ? data.limitations : []
@@ -243,6 +246,33 @@ export function IntelligencePage() {
                 h('span', null, segment.detail),
                 segment.why ? h('span', { style: { display: 'block', marginTop: '4px', color: 'var(--gold-2)' } }, segment.why) : null
               ))) : null,
+
+              result.recommendations && result.recommendations.length ? h('div', { className: 'recommendation-list', style: { marginTop: '18px' } },
+                h('span', { className: 'field__label' }, 'Ranked car recommendations'),
+                result.recommendations.map((car) => h('div', { key: car.rank, className: 'card', style: { marginTop: '12px', padding: '16px' } },
+                  h('div', { className: 'row row--between', style: { marginBottom: '6px' } },
+                    h('div', null,
+                      h('b', { style: { fontSize: 'var(--step-1)' } }, car.make + ' ' + car.model),
+                      h('span', { className: 'muted small', style: { marginLeft: '8px' } }, car.variant)
+                    ),
+                    car.bestMatch ? h('span', { className: 'badge badge--gold' }, 'Best match') : h('span', { className: 'badge' }, '#' + car.rank)
+                  ),
+                  h('p', { className: 'muted small', style: { margin: '4px 0 8px' } }, car.rankNote),
+                  h('div', { className: 'chips', style: { marginBottom: '8px' } },
+                    h('span', { className: 'chip' }, car.seats + ' seats'),
+                    h('span', { className: 'chip' }, car.transmission),
+                    h('span', { className: 'chip' }, 'Fuel ≈ ' + car.fuelEconomy)
+                  ),
+                  h('p', { className: 'small', style: { margin: '4px 0' } }, h('b', null, 'Why it matches: '), car.reasons.join('; ') + '.'),
+                  car.compromises && car.compromises.length ? h('p', { className: 'small muted', style: { margin: '4px 0' } }, h('b', null, 'Compromises: '), car.compromises.join('; ') + '.') : null,
+                  h('p', { className: 'small muted', style: { margin: '4px 0' } }, 'Maintenance: ' + car.maintenance + ' Approximate used price band: PKR ' + (car.priceBand[0] / 100000).toFixed(1) + '–' + (car.priceBand[1] / 100000).toFixed(1) + ' lakh (varies by condition).'),
+                  h('div', { className: 'row', style: { marginTop: '10px' } },
+                    h('a', { href: car.links.pakwheels, target: '_blank', rel: 'noopener noreferrer', className: 'button button--sm' }, 'View on PakWheels'),
+                    h('a', { href: car.links.olx, target: '_blank', rel: 'noopener noreferrer', className: 'button button--ghost button--sm' }, 'View on OLX Pakistan')
+                  ),
+                  h('p', { className: 'faint small', style: { marginTop: '6px' } }, 'Marketplace search link — not a verified listing. QUA hosts no cars.')
+                ))
+              ) : null,
               result.questions && result.questions.length ? h('div', null,
                 h('span', { className: 'field__label' }, 'Questions worth asking'),
                 h('ul', { className: 'question-list' }, result.questions.map((question) => h('li', { key: question }, question)))

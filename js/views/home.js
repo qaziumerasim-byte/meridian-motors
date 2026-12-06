@@ -7,63 +7,13 @@ import { money, moneyShort, num } from '../core/format.js';
 import { totalCostOfOwnership } from '../core/ownership.js';
 
 const SUITE = [
-  {
-    index: '01', route: 'intelligence', icon: 'spark', title: 'QUA Intelligence',
-    desc: 'Describe your budget, family, city and priorities. Get a buying brief, trade-offs and better questions — not a listing feed.',
-    meta: 'AI-assisted · deterministic fallback', status: 'Advisor'
-  },
-  {
-    index: '02', route: 'ownership', icon: 'calc', title: 'Ownership Lab',
-    desc: 'See the on-road cost, the monthly reality, five-year total cost and what is actually affordable.',
-    meta: 'Deterministic · free', status: 'Calculator'
-  },
-  {
-    index: '03', route: 'truth', icon: 'shield', title: 'QUA Truth Test',
-    desc: 'Turn a seller’s claims into a verification checklist, inspection priorities and negotiation points.',
-    meta: 'Text analysis · cautious verdict', status: 'Evidence'
-  },
-  {
-    index: '04', route: 'market', icon: 'chart', title: 'Market Intelligence',
-    desc: 'Put an asking price in context using the comparables you provide. No invented market feed, no fake averages.',
-    meta: 'Your data · transparent range', status: 'Comparables'
-  },
-  {
-    index: '05', route: 'vision', icon: 'eye', title: 'QUA Vision',
-    desc: 'Upload exterior photos for visible wear, paint and rust observations — with the limits of a photo stated plainly.',
-    meta: 'Consent-gated · no storage', status: 'AI Vision'
-  },
-  {
-    index: '06', route: 'garage', icon: 'garage', title: 'Personal Garage',
-    desc: 'Keep the cars you are actually considering, comparisons, inspections and a purchase plan in one local place.',
-    meta: 'Local-first · no account', status: 'Your space'
-  }
+  { index: '01', route: 'intelligence', icon: 'spark', title: 'AI Car Advisor', desc: 'Describe your budget, family, city and priorities. Get a ranked shortlist of real car models with trade-offs and marketplace search links.', meta: 'AI-assisted · deterministic fallback', status: 'Advisor' },
+  { index: '02', route: 'find', icon: 'search', title: 'Smart Car Finder', desc: 'Turn your requirements into filtered PakWheels and OLX searches, with every carried and missing filter listed.', meta: 'Deterministic · free', status: 'Finder' },
+  { index: '03', route: 'truth', icon: 'shield', title: 'Car Truth & Inspection', desc: 'Turn a seller’s claims into verification questions, inspection priorities and a cautious BUY / NEGOTIATE / WALK AWAY view.', meta: 'Text analysis · cautious verdict', status: 'Evidence' },
+  { index: '04', route: 'market', icon: 'chart', title: 'Market Insights', desc: 'Put an asking price in context using the comparables you provide. No invented market feed, no fake averages.', meta: 'Your data · transparent range', status: 'Comparables' },
+  { index: '05', route: 'ownership', icon: 'calc', title: 'Ownership Cost Calculator', desc: 'See the on-road cost, the monthly reality, five-year total cost and what is actually affordable.', meta: 'Deterministic · free', status: 'Calculator' },
+  { index: '06', route: 'compare', icon: 'car', title: 'Compare Cars', desc: 'Compare up to four cars side by side on cost, space, fuel and risk before you decide.', meta: 'Manual · local', status: 'Compare' }
 ];
-
-function HeroConsole() {
-  return h('div', { className: 'console', 'aria-label': 'Illustration of a QUA buying brief' },
-    h('div', { className: 'console__bar' },
-      h('span', { className: 'console__title' }, 'QUA Buying Brief'),
-      h('span', { className: 'console__live' }, h('i'), 'Deterministic')
-    ),
-    h('div', { className: 'console__body' },
-      h('p', { className: 'console__question' }, 'Family of five. Karachi. ', h('span', 'Rs 60 lakh ceiling.')),
-      h('div', { className: 'console__chips' },
-        ['Automatic', 'City + weekend highway', 'Fuel economy', 'Service history', '7 seats'].map((label) => h('span', { className: 'console__chip', key: label }, label))
-      ),
-      h('div', { className: 'console__chart' },
-        [['Running cost', 62, 'manageable'], ['Resale', 48, ''], ['Space', 78, ''], ['Risk', 24, 'muted']].map((row) => h('div', { className: 'console__bar-row', key: row[0] },
-          h('span', null, row[0]),
-          h('div', { className: 'console__track' }, h('div', { className: 'console__fill' + (row[2] === 'muted' ? ' muted' : ''), style: { width: row[1] + '%' } })),
-          h('b', null, row[1] + '%')
-        ))
-      )
-    ),
-    h('div', { className: 'console__foot' },
-      h('span', null, 'Illustrative brief — not a market price'),
-      h('b', null, 'Edit your inputs →')
-    )
-  );
-}
 
 function OwnershipTeaser() {
   const [price, setPrice] = React.useState('5000000');
@@ -122,24 +72,19 @@ export function Home() {
       h('div', { className: 'wrap hero__inner' },
         h('div', { className: 'hero__copy' },
           h('span', { className: 'eyebrow' }, 'QUA · Automotive intelligence for Pakistan'),
-          h('h1', null, 'Buy with ', h('em', null, 'clarity.')),
-          h('p', { className: 'hero__lead' }, 'Find the right car, understand what it really costs, and test the seller’s story before money changes hands. QUA is the buyer’s side of the market.'),
+          h('h1', null, 'Your Journey to the Right Car Starts Here.'),
+          h('p', { className: 'hero__lead' }, 'QUA helps you choose the right car, evaluate ownership costs, compare options and find relevant listings on external marketplaces. A buyer-assistance platform — not a dealership, not a listing site.'),
           h('div', { className: 'hero__actions' },
-            h(Button, { href: '#find', icon: 'search', size: 'lg' }, 'Find my car'),
-            h(Button, { href: '#intelligence', variant: 'ghost', size: 'lg', icon: 'spark' }, 'Ask QUA')
+            h(Button, { href: '#find', icon: 'search', size: 'lg' }, 'Find Your Right Car'),
+            h(Button, { href: '#intelligence', variant: 'ghost', size: 'lg', icon: 'spark' }, 'Explore QUA')
           ),
           h('div', { className: 'hero__facts' },
             h('div', { className: 'hero__fact' }, h('b', null, '6'), h('span', null, 'Buyer tools')),
             h('div', { className: 'hero__fact' }, h('b', null, '0'), h('span', null, 'Listings hosted')),
             h('div', { className: 'hero__fact' }, h('b', null, 'Local'), h('span', null, 'Your data stays'))
           )
-        ),
-        h(HeroConsole)
+        )
       )
-    ),
-
-    h('div', { className: 'section section--tight section--flush' },
-      h(FinderExperience, { mode: 'home' })
     ),
 
     h('section', { className: 'section' },

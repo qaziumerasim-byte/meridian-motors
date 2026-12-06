@@ -6,6 +6,15 @@ import { analyzeMarket, marketFlags, median } from '../js/core/market.js';
 import { analyzeTruth } from '../js/core/truth.js';
 import { normalizeCar, normalizeGarage, carTitle, planSummary } from '../js/core/garage.js';
 import { adviseFallback } from '../js/core/advisor.js';
+import { recommendCars } from '../js/core/cars.js';
+
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+const w = {};
+const __dirname = path.dirname(new URL(import.meta.url).pathname);
+vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '..', 'qua-data.js'), 'utf8'), { window: w });
+const Q = w.QUA;
 
 const near = (actual, expected, tolerance = 1) => {
   assert.ok(Math.abs(actual - expected) <= tolerance, 'expected ' + actual + ' to be within ' + tolerance + ' of ' + expected);
@@ -183,7 +192,7 @@ test('advisor: English fallback reflects selected priorities and family size', (
   const result = adviseFallback({
     budgetMin: '2500000', budgetMax: '5000000', city: 'karachi', family: '5',
     usage: 'city', priorities: ['Reliability', 'Fuel economy'], language: 'English'
-  });
+  }, Q);
   assert.equal(result.mode, 'deterministic');
   assert.equal(result.language, 'English');
   assert.equal(result.segments.length, 2);
@@ -215,4 +224,33 @@ test('advisor: Urdu fallback uses Urdu script and two segments for a large famil
   assert.match(result.questions[0], /ماہانہ کل بجٹ/);
   assert.equal(result.segments.length, 2);
   assert.match(result.segments[1].title, /MPV/);
+});
+
+test('cars: recommendCars returns 3-5 ranked models with working marketplace links', () => {
+  const result = recommendCars({
+    budgetMin: '2500000', budgetMax: '5000000', city: 'karachi', family: '5',
+    usage: 'mixed', transmission: 'Automatic', priorities: ['Fuel economy', 'Reliability'], language: 'English'
+  }, Q);
+  assert.ok(Array.isArray(result));
+  assert.ok(result.length >= 3 && result.length <= 5, 'expected 3-5 recommendations, got ' + result.length);
+  assert.equal(result[0].bestMatch, true);
+  result.forEach((car, index) => {
+    assert.ok(car.make && car.model, 'missing make/model');
+    assert.ok(typeof car.seats === 'number');
+    assert.ok(car.transmission);
+    assert.ok(car.fuelEconomy);
+    assert.ok(Array.isArray(car.reasons) && car.reasons.length > 0);
+    assert.ok(car.links && car.links.pakwheels && car.links.pakwheels.startsWith('https://www.pakwheels.com/'));
+    assert.ok(car.links && car.links.olx && car.links.olx.startsWith('https://www.olx.com.pk/'));
+    if (index > 0) assert.ok(car.rankNote && /Ranked lower/i.test(car.rankNote));
+  });
+});
+
+test('advisor: fallback includes car recommendations', () => {
+  const result = adviseFallback({
+    budgetMin: '2500000', budgetMax: '5000000', city: 'karachi', family: '5',
+    usage: 'city', priorities: ['Reliability', 'Fuel economy'], language: 'English'
+  }, Q);
+  assert.ok(Array.isArray(result.recommendations) && result.recommendations.length >= 3);
+  assert.ok(result.recommendations[0].links.pakwheels.includes('pakwheels.com'));
 });

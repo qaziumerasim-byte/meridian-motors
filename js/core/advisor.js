@@ -1,6 +1,7 @@
 /* Deterministic buyer advisor used when AI is unavailable. English, Roman Urdu and Urdu. */
 
 import { moneyShort } from './format.js';
+import { recommendCars } from './cars.js';
 
 const SEGMENTS = [
   {
@@ -253,7 +254,9 @@ function buildAssumptions(lang, { budget, city, family, usage, priorities }) {
   ];
 }
 
-export function adviseFallback(brief = {}) {
+const Q = (typeof window !== 'undefined' && window.QUA) ? window.QUA : null;
+
+export function adviseFallback(brief = {}, qua = null) {
   const lang = languageOf(brief);
   const budget = budgetOf(brief);
   const family = Number(brief.family) || 1;
@@ -302,6 +305,7 @@ export function adviseFallback(brief = {}) {
     language: brief.language || 'English',
     answer: buildAnswer(lang, chosen, notes, budget),
     segments,
+    recommendations: recommendCars(brief, qua || Q),
     questions: QUESTIONS[lang],
     assumptions: buildAssumptions(lang, { budget, city, family, usage, priorities }),
     limitations: LIMITATIONS[lang]
