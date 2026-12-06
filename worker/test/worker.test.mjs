@@ -36,6 +36,8 @@ function env(overrides = {}) {
     GEMINI_API_KEY: 'test-key',
     DB: makeDb(),
     ALLOWED_ORIGINS: ORIGIN,
+    /* RATE_LIMIT_SALT is mandatory in production; tests set a valid value. */
+    RATE_LIMIT_SALT: 'test-salt-0123456789abcdef',
     RATE_LIMIT_PER_IP: '12',
     RATE_LIMIT_GLOBAL: '120',
     AI_TIMEOUT_MS: '5000'
@@ -202,6 +204,21 @@ test('Gemini failure falls back to Workers AI text', async () => {
   assert.equal(body.data.answer.length, 2);
 });
 
+test('Workers AI object-shaped responses are accepted, not treated as empty', async () => {
+  const worker = workerWith(async () => { throw new Error('network down'); });
+  const environment = env({
+    AI: { run: async () => ({ response: ADVISOR }) }
+  });
+  const response = await post(worker, '/api/advisor', {
+    brief: { budgetMax: '5000000', language: 'English' },
+    messages: []
+  }, environment);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.mode, 'workers-ai');
+  assert.equal(body.data.answer.length, ADVISOR.answer.length);
+});
+
 test('both providers failing returns a safe 502 and does not leak provider detail', async () => {
   const worker = workerWith(async () => { throw new Error('network down'); });
   const response = await post(worker, '/api/advisor', { brief: {}, messages: [] }, env());
@@ -300,9 +317,11 @@ test('vision returns sanitised observations and caps confidence at medium', asyn
 
 test('non-JSON content type and malformed bodies are rejected', async () => {
   const worker = workerWith(async () => { throw new Error('must not call AI'); });
+  /* The edge always supplies CF-Connecting-IP; without it the Worker now refuses
+     the request before the handler can report a media type. */
   const wrongType = await worker.fetch(new Request('https://qua-ai.example/api/advisor', {
     method: 'POST',
-    headers: { Origin: ORIGIN, 'Content-Type': 'text/plain' },
+    headers: { Origin: ORIGIN, 'Content-Type': 'text/plain', 'CF-Connecting-IP': '203.0.113.10' },
     body: '{}'
   }), env());
   assert.equal(wrongType.status, 415);
@@ -310,4 +329,79 @@ test('non-JSON content type and malformed bodies are rejected', async () => {
   const malformed = await post(worker, '/api/advisor', '{not json');
   assert.equal(malformed.status, 400);
   assert.equal((await malformed.json()).error.code, 'BAD_JSON');
+});
+
+test('turnstile is enforced server-side when configured', async () => {
+  const worker = workerWith(async () => geminiResponse(ADVISOR));
+  const missing = await post(worker, '/api/advisor', { brief: {}, messages: [] }, env({ TURNSTILE_SECRET_KEY: 'secret' }));
+  assert.equal(missing.status, 403);
+  assert.equal((await missing.json()).error.code, 'TURNSTILE_REQUIRED');
+
+  const fetchImpl = async () => new Response(JSON.stringify({ success: false }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const badTokenWorker = workerWith(fetchImpl);
+  const bad = await post(badTokenWorker, '/api/advisor', { brief: {}, messages: [], turnstileToken: 'bad' }, env({ TURNSTILE_SECRET_KEY: 'secret' }), {});
+  assert.equal(bad.status, 403);
+  assert.equal((await bad.json()).error.code, 'TURNSTILE_FAILED');
+});
+
+test('Gemini requests do not expose the API key in the URL', async () => {
+  const captured = [];
+  const worker = workerWith(async (url, options) => {
+    captured.push({ url, headers: options.headers || {} });
+    return geminiResponse(ADVISOR);
+  });
+  const response = await post(worker, '/api/advisor', { brief: { budgetMax: '5000000' }, messages: [] });
+  assert.equal(response.status, 200);
+  assert.equal(captured.length, 1);
+  assert.ok(!captured[0].url.includes('test-key'));
+  assert.ok(!captured[0].url.includes('key='));
+  assert.equal(captured[0].headers['x-goog-api-key'], 'test-key');
+});
+
+test('Gemini timeout falls back to Workers AI when it is available', async () => {
+  const fetchImpl = (url, options) => new Promise((resolve, reject) => {
+    const signal = options && options.signal;
+    const abort = () => {
+      const error = new Error('aborted');
+      error.name = 'AbortError';
+      reject(error);
+    };
+    if (signal) {
+      if (signal.aborted) abort();
+      signal.addEventListener('abort', abort, { once: true });
+    }
+  });
+  const worker = workerWith(fetchImpl);
+  const environment = env({
+    AI_TIMEOUT_MS: '50',
+    AI: { run: async () => ({ response: JSON.stringify(ADVISOR) }) }
+  });
+  const response = await post(worker, '/api/advisor', { brief: { budgetMax: '5000000' }, messages: [] }, environment);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.mode, 'workers-ai');
+});
+
+test('invalid Gemini credentials fall back to Workers AI when it is available', async () => {
+  const worker = workerWith(async () => new Response('unauthorized', { status: 401 }));
+  const environment = env({
+    AI: { run: async () => ({ response: JSON.stringify(ADVISOR) }) }
+  });
+  const response = await post(worker, '/api/advisor', { brief: { budgetMax: '5000000' }, messages: [] }, environment);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.mode, 'workers-ai');
+});
+
+test('expired Turnstile tokens are rejected server-side', async () => {
+  const fetchImpl = async () => new Response(JSON.stringify({ success: false, 'error-codes': ['timeout-or-duplicate'] }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' }
+  });
+  const worker = workerWith(fetchImpl);
+  const response = await post(worker, '/api/advisor', {
+    brief: {}, messages: [], turnstileToken: 'expired-token'
+  }, env({ TURNSTILE_SECRET_KEY: 'secret' }));
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error.code, 'TURNSTILE_FAILED');
 });

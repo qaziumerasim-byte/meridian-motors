@@ -1,0 +1,24 @@
+# Copy this file to worker/.dev.vars, then fill in locally.
+# .dev.vars is gitignored and is not uploaded by Wrangler deploy.
+
+# Keep this false unless you are deliberately testing a provider locally.
+AI_ENABLED=false
+AI_KILL_SWITCH=false
+ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
+WORKERS_AI_MODEL=@cf/meta/llama-3.1-8b-instruct-fast
+RATE_LIMIT_PER_IP=12
+RATE_LIMIT_GLOBAL=120
+RATE_LIMIT_RETENTION_DAYS=30
+AI_TIMEOUT_MS=15000
+VISION_MAX_BYTES=8000000
+
+# Required in every environment. At least 16 random characters
+# (e.g. `openssl rand -base64 32`). An empty or short value makes every AI
+# route fail closed with 503, which is the intended behaviour.
+RATE_LIMIT_SALT=
+
+# Optional Turnstile. Set this secret and js/ai-config.js turnstileSiteKey
+# together: one without the other leaves the AI routes unusable.
+TURNSTILE_SECRET_KEY=

@@ -59,7 +59,7 @@ npx wrangler secret put GEMINI_API_KEY
 npx wrangler secret put RATE_LIMIT_SALT
 ```
 
-`RATE_LIMIT_SALT` can be any long random string. It makes the stored IP hashes non-reversible without the secret.
+`RATE_LIMIT_SALT` is **required** and must be at least 16 characters of random data (32+ recommended). It makes the stored IP hashes non-reversible without the secret. There is no built-in fallback: if it is missing or shorter than 16 characters, every AI route fails closed with `503 RATE_LIMIT_UNAVAILABLE` and no provider is called. Generate one with `openssl rand -base64 32` and pipe it directly into `wrangler secret put` without printing it.
 
 Optional variables in `wrangler.toml`:
 
@@ -67,12 +67,14 @@ Optional variables in `wrangler.toml`:
 | --- | --- | --- |
 | `AI_ENABLED` | `false` | Master switch. Set `true` only after the D1 schema is applied. |
 | `AI_KILL_SWITCH` | `false` | `true` overrides `AI_ENABLED` and turns every AI route off. |
-| `GEMINI_MODEL` | `gemini-2.5-flash-lite` | Verify the exact free-tier model id in Google AI Studio before enabling. |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Current verified model. Confirm free-tier availability for your account in Google AI Studio before enabling. |
 | `WORKERS_AI_MODEL` | `@cf/meta/llama-3.1-8b-instruct-fast` | Text fallback only. |
 | `RATE_LIMIT_PER_IP` | `12` | AI requests per hashed IP per UTC day. |
 | `RATE_LIMIT_GLOBAL` | `120` | All AI requests per UTC day. Keeps the free quota bounded. |
+| `RATE_LIMIT_PRE_PER_IP` | `30` | Cheap per-IP cap charged on every request **before** Turnstile. Never a shared bucket, so it cannot exhaust the global AI quota. |
 | `AI_TIMEOUT_MS` | `15000` | Provider timeout. |
 | `VISION_MAX_BYTES` | `8000000` | Maximum vision request body. |
+| `RATE_LIMIT_RETENTION_DAYS` | `30` | Rate-limit rows older than this are deleted by the daily Cron Trigger. |
 | `ALLOWED_ORIGINS` | GitHub Pages + localhost | Comma-separated exact origins. No wildcards. |
 
 ## 4. Deploy
@@ -81,15 +83,16 @@ Optional variables in `wrangler.toml`:
 npx wrangler deploy
 ```
 
-Then add the public Worker URL to the static site **outside** the module:
+Then set the public Worker URL in the static site in `js/ai-config.js` (loaded before `js/app.js`; no inline script, so the CSP needs no `'unsafe-inline'`):
 
-```html
-<script>
-  window.QUA_AI_CONFIG = { workerUrl: 'https://qua-ai.<your-subdomain>.workers.dev' };
-</script>
+```js
+window.QUA_AI_CONFIG = {
+  workerUrl: 'https://qua-ai.<your-subdomain>.workers.dev',
+  turnstileSiteKey: ''
+};
 ```
 
-Place it before `<script type="module" src="js/app.js"></script>`. Do not put a key there; this value is public.
+Do not put a key or a Turnstile secret there; both values are public.
 
 Check the deployed gateway:
 
@@ -98,6 +101,28 @@ curl https://qua-ai.<your-subdomain>.workers.dev/api/health
 ```
 
 `ai.enabled` must be `true`, `ai.gemini` must be `true`, and `storage.rateLimitStore` must be `true` before the AI buttons can succeed. `AI_ENABLED=false` is a safe default, not a bug.
+
+## 4a. Turnstile (required before AI is enabled for the public)
+
+The browser already renders the widget on Advisor, Truth Test, Market Intelligence and Vision, sends the token as `turnstileToken`, and resets it after each request. The Worker verifies every token with Cloudflare Siteverify **before** any provider call, so a client-side pass proves nothing on its own.
+
+Set both halves together. If the secret is set but the site key is empty, the UI shows no widget and every AI request is refused; if the site key is set but the secret is missing, the Worker cannot verify.
+
+1. Cloudflare dashboard → **Turnstile** → *Add widget*.
+2. Hostnames: `qaziumerasim-byte.github.io` (and `localhost` only if you test locally).
+3. Widget mode: **Managed**. Pre-clearance and “invisible” modes are not needed.
+4. Copy the **Site Key** (public) into `js/ai-config.js` → `turnstileSiteKey`.
+5. Copy the **Secret Key** (private) into the Worker without printing it:
+
+```bash
+cd worker
+npx wrangler secret put TURNSTILE_SECRET_KEY
+```
+
+6. Redeploy the Worker, then confirm `https://qua-ai.<subdomain>.workers.dev/api/health` reports `ai.turnstile: true`.
+7. Optional hardening in the dashboard: restrict the widget to the exact hostnames above and enable **Pre-clearance** only if you later add a Cloudflare-proxied domain.
+
+What the Worker enforces: missing token → `403 TURNSTILE_REQUIRED`; invalid, expired or already-used token → `403 TURNSTILE_FAILED` (Cloudflare reports reuse as `timeout-or-duplicate`, so tokens are single-use); verifier unreachable or timed out after 8 s → `503 TURNSTILE_UNAVAILABLE`, and the AI call does not run. Tokens minted for one action (`advisor`, `truth`, `market`, `vision`) are rejected on another route. Cloudflare’s error codes are never returned to the browser.
 
 ## 5. Free-tier reality
 
@@ -117,7 +142,11 @@ Gemini's free tier may use submitted content to improve Google products. The UI 
 ## 6. Abuse and privacy controls
 
 - Exact-origin CORS. Requests without an `Origin` are allowed for `curl`/tests but are still counted.
-- Daily per-IP and global limits, stored as salted hashes in D1.
+- A cheap per-IP pre-limit on every request, plus the daily per-IP and global AI limits, all stored as salted hashes in D1. `RATE_LIMIT_PRE_PER_IP` is clamped up to `RATE_LIMIT_PER_IP`, so the cheap gate can never bind before a user's real allowance.
+- A request whose connection IP cannot be determined fails closed with `503` before any counter is written, so unidentified traffic never shares a bucket.
+- The shared global AI budget is charged only after Turnstile verification succeeds, so missing or invalid tokens cannot exhaust it for everyone.
+- A mandatory `RATE_LIMIT_SALT` (16+ characters): a missing or weak salt returns `503` instead of writing guessable hashes.
+- Turnstile verification on every AI route when configured, before any provider call.
 - Fail closed if D1 is missing: AI returns `503` instead of running unmetered.
 - Body and image limits, JSON content-type checks and image magic-byte checks.
 - Text redaction for CNIC, phone, email and account-like strings before the provider call.
@@ -126,4 +155,34 @@ Gemini's free tier may use submitted content to improve Google products. The UI 
 - Kill switch via `AI_KILL_SWITCH` or by setting `AI_ENABLED=false`.
 - Photos are re-encoded in the browser to strip EXIF before upload and are held in memory only. They are never written to D1, R2 or logs.
 
-Turnstile is not enabled because the current static client has no Turnstile widget. Rate limits, exact-origin CORS, body limits and the kill switch are the abuse controls in this build. If you enable Cloudflare Turnstile later, add server verification before the provider call and do not trust a client-only token.
+## 7. Data retention and the cleanup Cron
+
+`wrangler.toml` registers `crons = ["17 3 * * *"]` (03:17 UTC daily). The scheduled handler runs:
+
+```sql
+DELETE FROM rate_limits WHERE day < ?   -- ? = today (UTC) minus RATE_LIMIT_RETENTION_DAYS
+```
+
+The comparison is strict, so the cutoff day and every newer day survive, including the current day; the `idx_rate_limits_day` index serves the delete. Consequence: a day's rows are removed on the 31st day after that UTC day ends, which is what the Privacy & AI page states. A failed run only logs `qua_retention_failed` and is retried the next day, so deletion can be delayed beyond day 31; the page says so. A failed prune logs `qua_retention_failed` and never touches request handling. The Privacy & AI page states the 30-day window.
+
+Changing the schedule requires a redeploy (`npx wrangler deploy`); the Cron Trigger is a deployed resource, not a dashboard-only setting. Verify with `npx wrangler deployments list` and `npx wrangler tail` while triggering a run in the dashboard (**Workers → qua-ai → Triggers**).
+
+## 8. Hosting headers (cannot be set from this repository)
+
+GitHub Pages serves static files only, so response headers cannot be set here. The CSP in `index.html` is delivered as a `<meta>` policy, and browsers ignore `frame-ancestors` in a meta policy. To get clickjacking protection, HSTS and `X-Content-Type-Options` on the document, put Cloudflare (or another proxy) in front of the site and add:
+
+```
+Content-Security-Policy: frame-ancestors 'none'
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+```
+
+## 8a. Accepted partial-charge trade-off
+
+Inside one AI request the per-IP budget row is written before the shared `global` row. If the second write fails, the request returns `503 RATE_LIMIT_UNAVAILABLE` after having spent one per-IP unit. This is deliberate: the alternative (recording the shared budget first) could admit a provider call that the shared budget never counted. The asymmetry is one unit, only on a D1 error, and it never under-counts the shared budget.
+
+## 9. Reporting a security issue
+
+Report privately through the repository’s **Security → Report a vulnerability** flow rather than a public issue. Include the request id from the response (`meta.requestId`) and the UTC time; never include a real API key, Turnstile secret or another person’s data. Confirmed incidents are contained by setting `AI_KILL_SWITCH=true` (or `AI_ENABLED=false`), rotating `GEMINI_API_KEY` and `TURNSTILE_SECRET_KEY`, and reviewing `wrangler tail` plus Cloudflare audit logs. Do not test against production with destructive tools.

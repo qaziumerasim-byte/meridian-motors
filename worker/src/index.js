@@ -1,7 +1,7 @@
 import { readConfig } from './config.js';
 import { publicError } from './errors.js';
 import { corsHeaders, json, originAllowed, requestId } from './http.js';
-import { enforceRateLimit } from './rate-limit.js';
+import { enforcePreLimit, enforceRateLimit, pruneRateLimits } from './rate-limit.js';
 import { handleAdvisor, handleMarket, handleTruth, handleVision, healthPayload } from './routes.js';
 
 const ROUTES = {
@@ -64,8 +64,13 @@ export function createWorker(options = {}) {
           }, 503, headers);
         }
 
-        await enforceRateLimit(env, config, request, deps.now());
-        const result = await handler(request, env, config, deps);
+        /* Every request is capped per IP, but the shared AI budget is charged by
+           the handler only after Turnstile verification succeeds. Token-less or
+           invalid-token traffic therefore cannot exhaust the global quota. */
+        await enforcePreLimit(env, config, request, deps.now());
+        const result = await handler(request, env, config, Object.assign({}, deps, {
+          charge: () => enforceRateLimit(env, config, request, deps.now())
+        }));
         return json({
           ok: true,
           mode: result.mode,
@@ -84,6 +89,19 @@ export function createWorker(options = {}) {
           error: { code: failure.code, message: failure.message },
           requestId: id
         }, failure.status, errorHeaders);
+      }
+    },
+
+    /* Daily Cron Trigger: delete rate-limit rows older than the retention
+       window. The cutoff is strict, so today's counters are never touched. */
+    async scheduled(event, env, ctx) {
+      const config = readConfig(env);
+      try {
+        const result = await pruneRateLimits(env && env.DB, new Date(event && event.scheduledTime), config.retentionDays);
+        console.log('qua_retention_pruned', result.cutoff, result.deleted);
+      } catch (error) {
+        /* No row data, cutoff value or D1 detail is logged. */
+        console.warn('qua_retention_failed', (error && error.name) || 'Error');
       }
     }
   };

@@ -190,3 +190,36 @@ export function analyzeTruth(input = {}) {
     mode: 'deterministic'
   };
 }
+
+const CODE_RANK = { INSUFFICIENT: 0, BUY: 1, NEGOTIATE: 2, 'WALK AWAY': 3 };
+const CODE_LABEL = { BUY: 'Buy — after inspection', NEGOTIATE: 'Negotiate', 'WALK AWAY': 'Walk away', INSUFFICIENT: 'Not enough to assess' };
+const CODE_TONE = { BUY: 'buy', NEGOTIATE: 'negotiate', 'WALK AWAY': 'walk', INSUFFICIENT: 'insufficient' };
+
+export function mergeUnique(baseList, remoteList, keyOf, max) {
+  const seen = {};
+  return (baseList || []).concat(Array.isArray(remoteList) ? remoteList : []).filter((item) => {
+    const key = keyOf(item);
+    if (!key || seen[key]) return false;
+    seen[key] = true;
+    return true;
+  }).slice(0, max);
+}
+
+export function mergeResult(base, remote, mode) {
+  if (!remote || typeof remote !== 'object') return Object.assign({}, base, { mode });
+  const remoteCode = CODE_RANK[remote.code] == null ? base.code : remote.code;
+  const code = CODE_RANK[remoteCode] > CODE_RANK[base.code] ? remoteCode : base.code;
+  return Object.assign({}, base, {
+    code,
+    label: code === base.code ? base.label : (remote.label || CODE_LABEL[code]),
+    tone: CODE_TONE[code],
+    summary: base.summary,
+    confidence: code === base.code ? base.confidence : (remote.confidence || base.confidence),
+    claims: mergeUnique(base.claims, remote.claims, (item) => String(item && item.claim || '').toLowerCase(), 16),
+    flags: mergeUnique(base.flags, remote.flags, (item) => String(item && item.label || '').toLowerCase(), 14),
+    questions: mergeUnique(base.questions, remote.questions, (item) => String(item).toLowerCase(), 12),
+    negotiation: mergeUnique(base.negotiation, remote.negotiation, (item) => String(item).toLowerCase(), 10),
+    limitations: mergeUnique(base.limitations, remote.limitations, (item) => String(item).toLowerCase(), 12),
+    mode
+  });
+}

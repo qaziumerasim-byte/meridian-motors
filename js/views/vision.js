@@ -1,6 +1,7 @@
 import { h, React, Button, Panel, Badge, Notice, Checkbox, Field, Textarea, Icon } from '../ui/components.js';
 import { useApp } from '../core/context.js';
-import { askVision, aiConfigured, isRateLimited, isAiDisabled } from '../ai/client.js';
+import { askVision, aiConfigured, isRateLimited, isAiDisabled, isTurnstileProblem } from '../ai/client.js';
+import { useTurnstileGate } from '../ai/turnstile.js';
 
 const SLOTS = [
   { id: 'exterior', label: 'Front / exterior', hint: 'Whole car or the panel you are worried about' },
@@ -61,6 +62,7 @@ async function prepareImage(file) {
 
 export function VisionPage() {
   const app = useApp();
+  const gate = useTurnstileGate('vision');
   const [consent, setConsent] = React.useState(false);
   const [images, setImages] = React.useState({});
   const [context, setContext] = React.useState('');
@@ -109,12 +111,18 @@ export function VisionPage() {
       setNotice('QUA Vision is not connected. Your photos have not left this browser. Use the local quality notes and the inspection checklist below.');
       return;
     }
+    const blocked = gate.problem();
+    if (blocked) {
+      setNotice(blocked + ' No photos have left this browser.');
+      return;
+    }
     setLoading(true);
     try {
       const response = await askVision({
         images: list.map((image) => ({ mimeType: image.mimeType, data: image.base64 })),
         context,
-        consent: true
+        consent: true,
+        turnstileToken: gate.token
       });
       setResult(response.data || null);
       setOffline(false);
@@ -124,8 +132,11 @@ export function VisionPage() {
         ? 'Daily vision allowance reached. No photos were stored. Use the checklist for a manual inspection.'
         : isAiDisabled(error)
           ? 'The AI gateway is switched off. No photos left this browser. Use the checklist for a manual inspection.'
-          : 'Vision is unavailable. No photos were stored. Use the local quality notes and checklist.');
+          : isTurnstileProblem(error)
+            ? 'The human check did not pass. Reload the page and try again. No photos left this browser.'
+            : 'Vision is unavailable. No photos were stored. Use the local quality notes and checklist.');
     } finally {
+      gate.reset();
       setLoading(false);
     }
   }
@@ -200,6 +211,7 @@ export function VisionPage() {
                   onChange: setContext
                 })
               ),
+              gate.widget,
               h('div', { className: 'row' },
                 h(Button, { onClick: analyze, disabled: loading, icon: 'eye' }, loading ? 'Reviewing…' : 'Review visible condition'),
                 h(Button, { variant: 'ghost', onClick: () => { setImages({}); setResult(null); setNotice(''); } }, 'Clear photos')

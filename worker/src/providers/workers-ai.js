@@ -27,9 +27,15 @@ export async function callWorkersAi(env, config, input) {
     }
     throw new ProviderError('workers-ai', 'ERROR', 'Workers AI returned an error.');
   }
-  const text = typeof result === 'string'
+  /* The binding returns `response` as a string for some models and as an
+     already-parsed JSON object for others, so both shapes must be accepted.
+     An empty string or object still counts as no answer. */
+  const raw = typeof result === 'string'
     ? result
     : result && (result.response || result.text || (result.result && result.result.response));
+  const text = raw && typeof raw === 'object'
+    ? (Object.keys(raw).length ? JSON.stringify(raw) : '')
+    : raw;
   if (!text || typeof text !== 'string') {
     throw new ProviderError('workers-ai', 'EMPTY_RESPONSE', 'Workers AI returned no text.');
   }

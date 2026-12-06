@@ -1,7 +1,8 @@
 import { h, React, Button, Field, NumberInput, Select, Panel, Badge, Notice, TextBlocks, Textarea, Icon } from '../ui/components.js';
 import { useApp } from '../core/context.js';
 import { adviseFallback } from '../core/advisor.js';
-import { askAdvisor, aiConfigured, health, isRateLimited, isAiDisabled } from '../ai/client.js';
+import { askAdvisor, aiConfigured, health, isRateLimited, isAiDisabled, isTurnstileProblem } from '../ai/client.js';
+import { useTurnstileGate } from '../ai/turnstile.js';
 import { moneyShort } from '../core/format.js';
 
 const Q = window.QUA;
@@ -22,6 +23,7 @@ function modeLabel(mode) {
 
 export function IntelligencePage() {
   const app = useApp();
+  const gate = useTurnstileGate('advisor');
   const [brief, setBrief] = React.useState(BLANK);
   const [result, setResult] = React.useState(null);
   const [messages, setMessages] = React.useState([]);
@@ -68,8 +70,14 @@ export function IntelligencePage() {
       setLoading(false);
       return;
     }
+    const blocked = gate.problem();
+    if (blocked) {
+      fallback(blocked);
+      setLoading(false);
+      return;
+    }
     try {
-      const response = await askAdvisor({ brief, messages: [], language: brief.language });
+      const response = await askAdvisor({ brief, messages: [], language: brief.language, turnstileToken: gate.token });
       const data = response.data || {};
       setResult({
         mode: response.mode || 'gemini',
@@ -86,9 +94,12 @@ export function IntelligencePage() {
         ? 'The daily AI allowance is used up, so this brief is deterministic. Try again after midnight UTC.'
         : isAiDisabled(error)
           ? 'The AI gateway is switched off, so this brief is deterministic.'
-          : 'The AI service is unavailable, so this brief is deterministic.');
+          : isTurnstileProblem(error)
+            ? 'The human check did not pass, so this brief is deterministic. Reload the page and try again.'
+            : 'The AI service is unavailable, so this brief is deterministic.');
       setOffline(true);
     } finally {
+      gate.reset();
       setLoading(false);
     }
   }
@@ -101,13 +112,18 @@ export function IntelligencePage() {
       app.notify('Connect the AI backend to ask follow-up questions');
       return;
     }
+    const blocked = gate.problem();
+    if (blocked) {
+      setNotice(blocked);
+      return;
+    }
     const nextMessages = messages.concat([{ role: 'user', content: text }]);
     setMessages(nextMessages);
     setFollowUp('');
     setLoading(true);
     setNotice('');
     try {
-      const response = await askAdvisor({ brief, messages: nextMessages, language: brief.language });
+      const response = await askAdvisor({ brief, messages: nextMessages, language: brief.language, turnstileToken: gate.token });
       const data = response.data || {};
       setResult({
         mode: response.mode || 'gemini',
@@ -124,8 +140,11 @@ export function IntelligencePage() {
         ? 'Daily AI allowance reached. The previous brief remains available.'
         : isAiDisabled(error)
           ? 'The AI gateway is switched off. The previous brief remains available.'
-          : 'The follow-up could not be answered. The previous brief remains available.');
+          : isTurnstileProblem(error)
+            ? 'The human check did not pass. Reload the page and try again. The previous brief remains available.'
+            : 'The follow-up could not be answered. The previous brief remains available.');
     } finally {
+      gate.reset();
       setLoading(false);
     }
   }
@@ -192,6 +211,7 @@ export function IntelligencePage() {
                 h('span', null, 'This is my first car')
               )
             ),
+            gate.widget,
             h(Button, { onClick: ask, disabled: loading, icon: 'spark', block: true }, loading ? 'Building your brief…' : 'Build my brief'),
             h('p', { className: 'faint small' }, 'Budget: ' + moneyShort(brief.budgetMax) + ' ceiling. No account, no listings, no price quotes.')
           ),

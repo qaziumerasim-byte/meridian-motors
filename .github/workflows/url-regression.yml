@@ -20,5 +20,24 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Run URL regression and core suites
-        run: node --test tests/urls.test.js tests/core.test.mjs
+      - name: Run URL regression, core and security suites
+        run: node --test tests/urls.test.js tests/core.test.mjs tests/remediation.test.mjs tests/security.test.mjs
+
+  worker:
+    name: QUA Worker security suite
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # The tests import Worker source directly and need no install step.
+      - name: Run Worker tests
+        run: node --test test/*.test.mjs

@@ -28,15 +28,18 @@ export function PrivacyPage() {
           h('ul', null,
             h('li', null, 'The text you type into the advisor, Truth Test or Market Intelligence.'),
             h('li', null, 'The photos you choose to upload for Vision, after your browser re-encodes them and removes metadata.'),
-            h('li', null, 'A hashed IP counter so daily rate limits can be enforced.')
+            h('li', null, 'A salted hash of your IP address, used only as a daily usage counter.')
           ),
-          h('p', null, 'QUA does not store your prompts, photos or AI answers on its server. The Worker keeps a daily usage counter and stores only a salted hash of your IP address, not the address itself.'),
+          h('p', null, 'QUA does not store your prompts, photos or AI answers on its server. The Worker keeps a daily usage counter: a salted SHA-256 hash of your IP address (never the address itself), the UTC day, a count and the time it was last updated. Under the default 30-day retention, the daily cleanup at 03:17 UTC deletes each day’s counters on day 31. The retention window is configurable by the operator, and a failed cleanup run can delay deletion until the next successful run, so older rows may remain for longer.'),
           h('h3', null, 'AI providers'),
           h('p', null, 'When connected, the QUA Worker sends AI requests to Google’s Gemini API (free tier) as the primary provider, and may use Cloudflare Workers AI as a text fallback. On Gemini’s free tier, prompts and images may be used by Google to improve its products. Do not upload documents, number plates or personal details you do not want processed.'),
+          h('h3', null, 'Human check'),
+          h('p', null, 'When the AI gateway requires one, a Cloudflare Turnstile check runs before an AI request. Cloudflare processes browser and device signals to decide whether the request looks automated. QUA receives only a pass or fail — never your answers to the challenge — and the check is not used for advertising or analytics.'),
           h('h3', null, 'What AI cannot do'),
           h('p', null, 'AI output can be wrong, incomplete or out of date. QUA uses AI to explain, question and structure — never to certify a car, verify a seller, invent a price or replace a mechanic’s inspection.'),
           h('h3', null, 'Security'),
-          h('p', null, 'API keys live only in server-side Worker secrets, never in this page or its JavaScript. Requests are origin-checked, rate-limited and time-limited. The AI can be switched off server-side without breaking the calculators, Finder, Compare, Checklist or Safety guidance.')
+          h('p', null, 'API keys live only in server-side Worker secrets, never in this page or its JavaScript. Requests are origin-checked, rate-limited, size-limited and time-limited. The AI can be switched off server-side without breaking the calculators, Finder, Compare, Checklist or Safety guidance.'),
+          h('p', null, 'Unauthorized access, attempts to bypass these controls, data theft and interference with the service are prohibited. Suspected security issues can be reported privately through the project’s GitHub repository; confirmed incidents are reviewed, contained and, where the law requires it, reported to the relevant authorities. QUA does not retaliate against people who report issues in good faith.')
         ),
         h('div', { className: 'stack' },
           h(Panel, null,

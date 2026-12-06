@@ -40,11 +40,13 @@ export async function callGemini(config, input, deps = {}) {
     const response = await fetchImpl(
       'https://generativelanguage.googleapis.com/v1beta/models/' +
         encodeURIComponent(config.geminiModel) +
-        ':generateContent?key=' +
-        encodeURIComponent(config.geminiKey),
+        ':generateContent',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': config.geminiKey
+        },
         body: JSON.stringify(body),
         signal: controller.signal
       }

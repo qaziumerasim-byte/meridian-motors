@@ -2,7 +2,8 @@ import { h, React, Button, Field, TextInput, NumberInput, Panel, Badge, Stat, No
 import { RangeStrip } from '../ui/charts.js';
 import { useApp } from '../core/context.js';
 import { analyzeMarket, marketFlags } from '../core/market.js';
-import { askMarket, aiConfigured, isRateLimited, isAiDisabled } from '../ai/client.js';
+import { askMarket, aiConfigured, isRateLimited, isAiDisabled, isTurnstileProblem } from '../ai/client.js';
+import { useTurnstileGate } from '../ai/turnstile.js';
 import { money, moneyShort, pct } from '../core/format.js';
 
 const EMPTY_ROW = { price: '', year: '', mileage: '', source: '' };
@@ -13,6 +14,7 @@ function blankComparables() {
 
 export function MarketPage() {
   const app = useApp();
+  const gate = useTurnstileGate('market');
   const [form, setForm] = React.useState({ asking: '', make: '', model: '', year: '', mileage: '' });
   const [comps, setComps] = React.useState(blankComparables);
   const [result, setResult] = React.useState(null);
@@ -50,8 +52,16 @@ export function MarketPage() {
       setNotice('AI is not connected. The range and position above are deterministic, based only on your comparables.');
       return;
     }
+    const blocked = gate.problem();
+    if (blocked) {
+      setNotice(blocked + ' The range and position above are deterministic.');
+      return;
+    }
     try {
       const response = await askMarket({
+        turnstileToken: gate.token,
+        /* /api/market reads the asking price at the top level; details is context only. */
+        asking: form.asking,
         details: form,
         comparables: comps,
         analysis: {
@@ -69,7 +79,11 @@ export function MarketPage() {
         ? 'Daily AI allowance reached. The deterministic analysis remains available.'
         : isAiDisabled(error)
           ? 'The AI gateway is switched off. The deterministic analysis remains available.'
-          : 'The AI narrative is unavailable. The deterministic analysis remains available.');
+          : isTurnstileProblem(error)
+            ? 'The human check did not pass. Reload the page and try again. The deterministic analysis remains available.'
+            : 'The AI narrative is unavailable. The deterministic analysis remains available.');
+    } finally {
+      gate.reset();
     }
   }
 
@@ -136,6 +150,7 @@ export function MarketPage() {
                 h('p', { className: 'faint small', style: { marginTop: '8px' } }, 'Use cars you have actually seen, matched on year, variant and mileage. Do not paste a live feed — QUA does not fetch listings.')
               ),
 
+              gate.widget,
               h('div', { className: 'row' },
                 h(Button, { type: 'submit', icon: 'chart' }, 'Analyze my comparables'),
                 h(Button, { variant: 'ghost', onClick: () => { setForm({ asking: '', make: '', model: '', year: '', mileage: '' }); setComps(blankComparables()); setResult(null); setNarrative(''); setNotice(''); } }, 'Clear')

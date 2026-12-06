@@ -9,24 +9,36 @@ enabled = true
 [ai]
 binding = "AI"
 
+# Daily cleanup of rate-limit rows older than RATE_LIMIT_RETENTION_DAYS.
+# Requires `npx wrangler deploy` to register the trigger.
+[triggers]
+crons = ["17 3 * * *"]
+
 # D1 stores daily counters only. It never stores prompts, photos or IP addresses.
 [[d1_databases]]
 binding = "DB"
 database_name = "qua-rate-limits"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "b17b93b6-33c7-4556-a809-a28e21379c8e"
 
 [vars]
 # Safe default: AI stays off until you explicitly switch it on.
 AI_ENABLED = "false"
 AI_KILL_SWITCH = "false"
 ALLOWED_ORIGINS = "https://qaziumerasim-byte.github.io,http://localhost:3000,http://127.0.0.1:3000"
-GEMINI_MODEL = "gemini-2.5-flash-lite"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 WORKERS_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
 RATE_LIMIT_PER_IP = "12"
 RATE_LIMIT_GLOBAL = "120"
+# Per-IP cap on every request, charged before Turnstile. Never a shared bucket.
+RATE_LIMIT_PRE_PER_IP = "30"
+RATE_LIMIT_RETENTION_DAYS = "30"
 AI_TIMEOUT_MS = "15000"
 VISION_MAX_BYTES = "8000000"
 
 # Secrets, set with `wrangler secret put` and never committed:
-#   GEMINI_API_KEY     Google AI Studio key (free tier)
-#   RATE_LIMIT_SALT    random string used to hash IPs before counting
+#   GEMINI_API_KEY         Google AI Studio key (free tier)
+#   RATE_LIMIT_SALT        random string, at least 16 characters. REQUIRED:
+#                          the Worker fails closed (503) without it.
+#   TURNSTILE_SECRET_KEY   Cloudflare Turnstile secret. When set, every AI
+#                          route requires a server-verified token. Set it only
+#                          together with the public site key in js/ai-config.js.

@@ -20,20 +20,34 @@ function list(value, fallback) {
 
 export function readConfig(env = {}) {
   const origins = list(env.ALLOWED_ORIGINS, DEFAULT_ORIGINS).map((origin) => origin.replace(/\/$/, ''));
+  const perIpLimit = integer(env.RATE_LIMIT_PER_IP, 12, 1, 200);
+  const globalLimit = integer(env.RATE_LIMIT_GLOBAL, 120, 1, 5000);
+  /* The pre-limit must never bind before the AI per-IP limit, otherwise a valid
+     deployment would refuse good requests from an IP far below its allowance. */
+  const preLimitPerIp = Math.max(integer(env.RATE_LIMIT_PRE_PER_IP, 30, 12, 500), perIpLimit);
   return {
     aiEnabled: String(env.AI_ENABLED) === 'true' && String(env.AI_KILL_SWITCH) !== 'true',
     killSwitch: String(env.AI_KILL_SWITCH) === 'true',
     geminiKey: env.GEMINI_API_KEY || '',
-    geminiModel: String(env.GEMINI_MODEL || 'gemini-2.5-flash-lite'),
+    turnstileSecret: env.TURNSTILE_SECRET_KEY || '',
+    geminiModel: String(env.GEMINI_MODEL || 'gemini-3.5-flash-lite'),
     workersAiModel: String(env.WORKERS_AI_MODEL || '@cf/meta/llama-3.1-8b-instruct-fast'),
     hasWorkersAi: Boolean(env.AI && typeof env.AI.run === 'function'),
     allowedOrigins: origins,
-    perIpLimit: integer(env.RATE_LIMIT_PER_IP, 12, 1, 200),
-    globalLimit: integer(env.RATE_LIMIT_GLOBAL, 120, 1, 5000),
+    perIpLimit,
+    globalLimit,
+    /* Cheap per-IP cap applied to every request, before Turnstile. It keeps
+       token-less traffic from writing unbounded rows or spamming Siteverify,
+       and it is never a shared bucket, so it cannot exhaust the AI budget. */
+    preLimitPerIp,
     timeoutMs: integer(env.AI_TIMEOUT_MS, 15000, 3000, 30000),
     visionMaxBytes: integer(env.VISION_MAX_BYTES, 8000000, 1000000, 12000000),
     textMaxBytes: 64000,
-    rateSalt: env.RATE_LIMIT_SALT || 'qua-rate-v1',
+    /* No fallback: a missing or short salt makes IP hashes guessable, so
+       enforceRateLimit fails closed instead of silently weakening privacy. */
+    rateSalt: String(env.RATE_LIMIT_SALT || ''),
+    rateSaltMinLength: 16,
+    retentionDays: integer(env.RATE_LIMIT_RETENTION_DAYS, 30, 7, 365),
     version: '2.0.0'
   };
 }

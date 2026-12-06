@@ -1,5 +1,6 @@
 import { ApiError } from './errors.js';
-import { readJson } from './http.js';
+import { clientIp, readJson } from './http.js';
+import { verifyTurnstile } from './turnstile.js';
 import { array, imagePart, number, object, oneOf, text } from './validate.js';
 import { redactDeep, redactText } from './redact.js';
 import { generateText, generateVision } from './providers/index.js';
@@ -11,8 +12,17 @@ const LANGUAGES = ['English', 'Roman Urdu', 'Urdu'];
 const USAGES = ['city', 'mixed', 'highway', 'family'];
 const PRIORITIES = ['Fuel economy', 'Reliability', 'Resale', 'Safety', 'Space', 'Performance'];
 
+/* Every AI route verifies the Turnstile token server-side before any provider
+   call. The action name binds a token to one surface. Empty tokens, expired
+   tokens and reused tokens are all rejected by Cloudflare's Siteverify. */
+async function requireTurnstile(request, body, config, deps, action) {
+  if (!config.turnstileSecret) return;
+  await verifyTurnstile(config, body.turnstileToken, clientIp(request), deps.fetchImpl, action);
+}
+
 export async function handleAdvisor(request, env, config, deps) {
   const body = await readJson(request, config.textMaxBytes);
+  await requireTurnstile(request, body, config, deps, 'advisor');
   const brief = object(body.brief);
   const language = oneOf(text(brief.language, 30), LANGUAGES, 'English');
   const messages = array(body.messages, 6).map((item) => {
@@ -35,6 +45,7 @@ export async function handleAdvisor(request, env, config, deps) {
     language
   };
 
+  await deps.charge();
   const prompt = advisorPrompt({
     brief: redactDeep(normalized),
     messages: messages.map((message) => ({ role: message.role, content: message.content })),
@@ -55,6 +66,7 @@ export async function handleAdvisor(request, env, config, deps) {
 
 export async function handleTruth(request, env, config, deps) {
   const body = await readJson(request, config.textMaxBytes);
+  await requireTurnstile(request, body, config, deps, 'truth');
   const details = object(body.details);
   const normalized = {
     make: text(details.make, 60),
@@ -68,6 +80,7 @@ export async function handleTruth(request, env, config, deps) {
   if (!claims && !inspection && !normalized.make && !normalized.model && !normalized.year) {
     throw new ApiError(400, 'EMPTY_INPUT', 'Add the seller claims or at least the car’s make, model or year.');
   }
+  await deps.charge();
   const prompt = truthPrompt({
     details: redactDeep(normalized),
     claims,
@@ -84,6 +97,7 @@ export async function handleTruth(request, env, config, deps) {
 
 export async function handleMarket(request, env, config, deps) {
   const body = await readJson(request, config.textMaxBytes);
+  await requireTurnstile(request, body, config, deps, 'market');
   const asking = number(body.asking, 1, 1000000000);
   if (!asking) throw new ApiError(400, 'BAD_ASKING_PRICE', 'Enter a valid asking price.');
   const comparables = array(body.comparables, 10);
@@ -95,6 +109,7 @@ export async function handleMarket(request, env, config, deps) {
       'At least three valid comparables are needed before AI will describe a range.'
     );
   }
+  await deps.charge();
   const prompt = marketPrompt({
     asking,
     comparables: stats.comps.map((row) => ({
@@ -140,13 +155,17 @@ export async function handleMarket(request, env, config, deps) {
 
 export async function handleVision(request, env, config, deps) {
   const body = await readJson(request, config.visionMaxBytes);
+  /* Consent is checked before the external verification call so an unconsented
+     photo never triggers any outbound request. */
   if (body.consent !== true) {
     throw new ApiError(400, 'CONSENT_REQUIRED', 'Explicit consent is required before any photo is analysed.');
   }
+  await requireTurnstile(request, body, config, deps, 'vision');
   const rawImages = array(body.images, 3);
   if (!rawImages.length) throw new ApiError(400, 'NO_IMAGES', 'Add at least one photo.');
   const images = rawImages.map(imagePart);
   const context = redactText(body.context, 500);
+  await deps.charge();
   const prompt = visionPrompt({ context });
   const result = await generateVision(
     config,
@@ -172,7 +191,8 @@ export function healthPayload(config, env) {
       killSwitch: config.killSwitch,
       gemini: Boolean(config.geminiKey),
       workersAi: config.hasWorkersAi,
-      vision: Boolean(config.geminiKey)
+      vision: Boolean(config.geminiKey),
+      turnstile: Boolean(config.turnstileSecret)
     },
     limits: {
       perIpPerDay: config.perIpLimit,

@@ -23,6 +23,20 @@ export function normalizeInspection(raw = {}) {
   };
 }
 
+function safeHttpUrl(value) {
+  const raw = String(value == null ? '' : value).trim();
+  if (!raw) return '';
+  try {
+    const url = new URL(raw);
+    if (url.protocol === 'http:' || url.protocol === 'https:') {
+      return raw.slice(0, 500);
+    }
+  } catch (error) {
+    return '';
+  }
+  return '';
+}
+
 export function normalizeCar(raw = {}) {
   return {
     id: raw.id || uid('car'),
@@ -32,7 +46,7 @@ export function normalizeCar(raw = {}) {
     price: raw.price === '' || raw.price == null ? '' : String(raw.price).slice(0, 14),
     mileage: raw.mileage === '' || raw.mileage == null ? '' : String(raw.mileage).slice(0, 12),
     status: STATUSES.indexOf(raw.status) === -1 ? 'Shortlist' : raw.status,
-    link: String(raw.link || '').slice(0, 500),
+    link: safeHttpUrl(raw.link),
     notes: String(raw.notes || '').slice(0, 2000),
     inspections: Array.isArray(raw.inspections)
       ? raw.inspections.filter((item) => item && typeof item === 'object').map(normalizeInspection).slice(0, 30)

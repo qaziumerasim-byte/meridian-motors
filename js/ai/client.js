@@ -81,4 +81,14 @@ export function isAiDisabled(error) {
   return error instanceof AIError && (error.code === 'AI_DISABLED' || error.code === 'AI_NOT_CONFIGURED');
 }
 
+/* The Worker verifies Turnstile server-side. These codes mean the request was
+   refused before any provider call and should fall back to deterministic output. */
+export function isTurnstileProblem(error) {
+  return error instanceof AIError && (
+    error.code === 'TURNSTILE_REQUIRED' ||
+    error.code === 'TURNSTILE_FAILED' ||
+    error.code === 'TURNSTILE_UNAVAILABLE'
+  );
+}
+
 export { aiConfigured };

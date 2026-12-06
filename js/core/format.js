@@ -46,12 +46,14 @@ export function uid(prefix = 'id') {
 }
 
 export function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
 export function dateLabel(value) {
   if (!value) return '';
-  const d = new Date(value);
+  const normalized = typeof value === 'string' && !/[Tt ]/.test(value) ? value + 'T00:00:00' : value;
+  const d = new Date(normalized);
   if (Number.isNaN(d.getTime())) return String(value);
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }

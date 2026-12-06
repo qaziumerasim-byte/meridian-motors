@@ -2,7 +2,7 @@ import { h, React, Icon, Button } from './ui/components.js';
 
 const ReactDOM = window.ReactDOM;
 import { AppContext } from './core/context.js';
-import { KEYS, readJSON, writeJSON } from './core/storage.js';
+import { KEYS, readJSON, writeJSON, normalizeSaved, normalizeCompare, normalizeChecks } from './core/storage.js';
 import { normalizeGarage } from './core/garage.js';
 
 import { Home } from './views/home.js';
@@ -43,8 +43,17 @@ function parseRoute() {
   return ROUTES.indexOf(raw) === -1 ? 'notfound' : raw;
 }
 
+function isValidStored(value, initial) {
+  if (Array.isArray(initial)) return Array.isArray(value);
+  if (initial && typeof initial === 'object') return !!value && typeof value === 'object' && !Array.isArray(value);
+  return typeof value === typeof initial;
+}
+
 function useLocalStorage(key, initial) {
-  const state = React.useState(() => readJSON(key, initial));
+  const state = React.useState(() => {
+    const parsed = readJSON(key, initial);
+    return isValidStored(parsed, initial) ? parsed : initial;
+  });
   const value = state[0];
   const setValue = state[1];
   React.useEffect(() => {
@@ -196,13 +205,59 @@ function Header(props) {
 }
 
 function Drawer(props) {
+  const panelRef = React.useRef(null);
   React.useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement;
     document.body.style.overflow = 'hidden';
-    function onKey(event) { if (event.key === 'Escape') props.onClose(); }
+    const background = Array.from(document.querySelectorAll('header, main, footer, .tabbar'));
+    background.forEach((node) => {
+      node.setAttribute('inert', '');
+      node.setAttribute('aria-hidden', 'true');
+    });
+
+    const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    function getFocusable() {
+      return panelRef.current ? Array.from(panelRef.current.querySelectorAll(focusableSelector)) : [];
+    }
+
+    const focusable = getFocusable();
+    if (focusable.length) focusable[0].focus();
+    else if (panelRef.current) panelRef.current.focus();
+
+    function onKey(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        props.onClose();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = getFocusable();
+      if (!items.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
     document.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = '';
       document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+      background.forEach((node) => {
+        node.removeAttribute('inert');
+        node.removeAttribute('aria-hidden');
+      });
+      if (previousFocus && typeof previousFocus.focus === 'function') {
+        previousFocus.focus();
+      }
     };
   }, []);
 
@@ -215,7 +270,7 @@ function Drawer(props) {
 
   return h('div', { className: 'drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu' },
     h('div', { className: 'drawer__backdrop', onClick: props.onClose }),
-    h('div', { className: 'drawer__panel' },
+    h('div', { className: 'drawer__panel', ref: panelRef, tabIndex: -1 },
       h('div', { className: 'drawer__head' },
         h('span', { className: 'brand__mark', style: { fontSize: '1.4rem' } }, 'QUA'),
         h('button', { type: 'button', className: 'icon-button', 'aria-label': 'Close menu', onClick: props.onClose }, h(Icon, { name: 'close' }))
@@ -322,11 +377,18 @@ export function App() {
   const [toast, setToast] = React.useState('');
   const toastTimer = React.useRef(null);
   const [finderSeed, setFinderSeed] = React.useState(null);
-  const [saved, setSaved] = useLocalStorage(KEYS.saved, []);
-  const [compare, setCompare] = useLocalStorage(KEYS.compare, []);
-  const [checks, setChecks] = useLocalStorage(KEYS.checklist, {});
+  const [savedRaw, setSavedRaw] = useLocalStorage(KEYS.saved, []);
+  const [compareRaw, setCompareRaw] = useLocalStorage(KEYS.compare, []);
+  const [checksRaw, setChecksRaw] = useLocalStorage(KEYS.checklist, {});
   const [garageRaw, setGarageRaw] = useLocalStorage(KEYS.garage, []);
+  const saved = normalizeSaved(savedRaw);
+  const compare = normalizeCompare(compareRaw);
+  const checks = normalizeChecks(checksRaw);
   const garage = normalizeGarage(garageRaw);
+
+  const setSaved = (value) => setSavedRaw(normalizeSaved(value));
+  const setCompare = (value) => setCompareRaw(normalizeCompare(value));
+  const setChecks = (value) => setChecksRaw(normalizeChecks(value));
 
   function notify(message) {
     setToast(message);

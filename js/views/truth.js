@@ -1,49 +1,19 @@
 import { h, React, Button, Field, TextInput, NumberInput, Textarea, Panel, Badge, Notice, Icon } from '../ui/components.js';
 import { useApp } from '../core/context.js';
-import { analyzeTruth } from '../core/truth.js';
-import { askTruth, aiConfigured, isRateLimited, isAiDisabled } from '../ai/client.js';
+import { analyzeTruth, mergeResult } from '../core/truth.js';
+import { askTruth, aiConfigured, isRateLimited, isAiDisabled, isTurnstileProblem } from '../ai/client.js';
+import { useTurnstileGate } from '../ai/turnstile.js';
 import { copyText } from '../core/clipboard.js';
 import { money } from '../core/format.js';
 
 const BLANK = { make: '', model: '', year: '', price: '', mileage: '', text: '', inspection: '' };
 
-const CODE_RANK = { INSUFFICIENT: 0, BUY: 1, NEGOTIATE: 2, 'WALK AWAY': 3 };
-const CODE_LABEL = { BUY: 'Buy — after inspection', NEGOTIATE: 'Negotiate', 'WALK AWAY': 'Walk away', INSUFFICIENT: 'Not enough to assess' };
-const CODE_TONE = { BUY: 'buy', NEGOTIATE: 'negotiate', 'WALK AWAY': 'walk', INSUFFICIENT: 'insufficient' };
-
-function mergeUnique(baseList, remoteList, keyOf, max) {
-  const seen = {};
-  return (baseList || []).concat(Array.isArray(remoteList) ? remoteList : []).filter((item) => {
-    const key = keyOf(item);
-    if (!key || seen[key]) return false;
-    seen[key] = true;
-    return true;
-  }).slice(0, max);
-}
-
 /* AI may add context, but it must never weaken the deterministic warning level
    or discard a locally detected critical flag. */
-function mergeResult(base, remote, mode) {
-  if (!remote || typeof remote !== 'object') return Object.assign({}, base, { mode });
-  const remoteCode = CODE_RANK[remote.code] == null ? base.code : remote.code;
-  const code = CODE_RANK[remoteCode] > CODE_RANK[base.code] ? remoteCode : base.code;
-  return Object.assign({}, base, {
-    code,
-    label: code === base.code ? base.label : (remote.label || CODE_LABEL[code]),
-    tone: CODE_TONE[code],
-    summary: remote.code === code && remote.summary ? remote.summary : base.summary,
-    confidence: code === base.code ? base.confidence : (remote.confidence || base.confidence),
-    claims: mergeUnique(base.claims, remote.claims, (item) => String(item && item.claim || '').toLowerCase(), 16),
-    flags: mergeUnique(base.flags, remote.flags, (item) => String(item && item.label || '').toLowerCase(), 14),
-    questions: mergeUnique(base.questions, remote.questions, (item) => String(item).toLowerCase(), 12),
-    negotiation: mergeUnique(base.negotiation, remote.negotiation, (item) => String(item).toLowerCase(), 10),
-    limitations: mergeUnique(base.limitations, remote.limitations, (item) => String(item).toLowerCase(), 12),
-    mode
-  });
-}
 
 export function TruthPage() {
   const app = useApp();
+  const gate = useTurnstileGate('truth');
   const [form, setForm] = React.useState(BLANK);
   const [result, setResult] = React.useState(null);
   const [loading, setLoading] = React.useState(false);
@@ -66,17 +36,25 @@ export function TruthPage() {
       setNotice('AI is not connected. This is QUA’s deterministic claim analysis.');
       return;
     }
+    const blocked = gate.problem();
+    if (blocked) {
+      setNotice(blocked + ' Showing the deterministic analysis.');
+      return;
+    }
     setLoading(true);
     try {
-      const response = await askTruth({ details: form, claims: form.text, inspection: form.inspection });
+      const response = await askTruth({ details: form, claims: form.text, inspection: form.inspection, turnstileToken: gate.token });
       setResult(mergeResult(base, response.data, response.mode || 'gemini'));
     } catch (error) {
       setNotice(isRateLimited(error)
         ? 'Daily AI allowance reached. Showing the deterministic analysis.'
         : isAiDisabled(error)
           ? 'The AI gateway is switched off. Showing the deterministic analysis.'
-          : 'AI enrichment is unavailable. Showing the deterministic analysis.');
+          : isTurnstileProblem(error)
+            ? 'The human check did not pass. Reload the page and try again. Showing the deterministic analysis.'
+            : 'AI enrichment is unavailable. Showing the deterministic analysis.');
     } finally {
+      gate.reset();
       setLoading(false);
     }
   }
@@ -150,6 +128,7 @@ export function TruthPage() {
                   onChange: (v) => set('inspection', v)
                 })
               ),
+              gate.widget,
               h('div', { className: 'row' },
                 h(Button, { type: 'submit', icon: 'shield', disabled: loading }, loading ? 'Analyzing…' : 'Analyze claims'),
                 h(Button, { variant: 'ghost', onClick: () => { setForm(BLANK); setResult(null); setNotice(''); } }, 'Clear')

@@ -49,6 +49,25 @@ export function downloadJSON(filename, value) {
 
 export function parseExport(text) {
   const parsed = JSON.parse(text);
-  if (!parsed || typeof parsed !== 'object') throw new Error('Not a QUA export');
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Not a QUA export');
   return parsed;
+}
+
+export function normalizeSaved(value) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 12).filter((item) => item && typeof item === 'object' && !Array.isArray(item));
+}
+
+export function normalizeCompare(value) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 4).map((item) => (item && typeof item === 'object' && !Array.isArray(item) ? item : {}));
+}
+
+export function normalizeChecks(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const out = {};
+  Object.keys(value).slice(0, 200).forEach((key) => {
+    if (value[key] === true) out[String(key).slice(0, 80)] = true;
+  });
+  return out;
 }

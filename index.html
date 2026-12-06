@@ -8,6 +8,12 @@
 <meta name="theme-color" content="#08090b" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f5f2eb" media="(prefers-color-scheme: light)">
 <meta name="color-scheme" content="dark light">
+<!-- No 'unsafe-inline' in script-src: the theme and gateway configuration live in
+     js/theme-init.js and js/ai-config.js. connect-src is limited to this origin,
+     the QUA Worker and Turnstile. frame-ancestors/form-action are declared here,
+     but browsers ignore frame-ancestors in a meta policy: clickjacking protection
+     also needs a hosting header (see worker/README.md). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://qua-ai.qaziumerasim.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'">
 <meta property="og:title" content="QUA — Buy with clarity">
 <meta property="og:description" content="Find the right car, understand what it really costs, and test the seller’s story before money changes hands. A buyer-assistance platform for Pakistan.">
 <meta property="og:type" content="website">
@@ -16,21 +22,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="image" href="assets/hero.jpg" fetchpriority="high">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/tokens.css?v=10">
-<link rel="stylesheet" href="styles/base.css?v=10">
-<link rel="stylesheet" href="styles/components.css?v=10">
-<link rel="stylesheet" href="styles/pages.css?v=10">
-<script>
-/* Apply the saved theme before first paint. Dark is the default. */
-(function () {
-  try {
-    var saved = localStorage.getItem('qua_theme');
-    document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
-  } catch (e) {
-    document.documentElement.setAttribute('data-theme', 'dark');
-  }
-})();
-</script>
+<link rel="stylesheet" href="styles/tokens.css?v=11">
+<link rel="stylesheet" href="styles/base.css?v=11">
+<link rel="stylesheet" href="styles/components.css?v=11">
+<link rel="stylesheet" href="styles/pages.css?v=11">
+<script src="js/theme-init.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -41,9 +37,10 @@
     <p>The Finder, calculators and Garage run in your browser. Enable JavaScript to use QUA. No account or download is required.</p>
   </div>
 </noscript>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
 <script src="qua-data.js"></script>
-<script type="module" src="js/app.js?v=2"></script>
+<script src="js/ai-config.js"></script>
+<script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>
