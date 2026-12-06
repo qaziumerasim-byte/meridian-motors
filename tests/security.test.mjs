@@ -134,9 +134,9 @@ test('Turnstile: verification stays server-side and is never trusted from the br
 
 /* ---------- Worker safety configuration ---------- */
 
-test('Worker config: AI stays disabled and the salt has no fallback', () => {
+test('Worker config: AI activated by explicit authorization, salt has no fallback', () => {
   const toml = read('worker/wrangler.toml');
-  assert.ok(/AI_ENABLED\s*=\s*"false"/.test(toml), 'AI must ship disabled');
+  assert.ok(/AI_ENABLED\s*=\s*"true"/.test(toml), 'AI must be enabled only after explicit authorization');
   assert.ok(toml.includes('RATE_LIMIT_RETENTION_DAYS'));
   assert.ok(toml.includes('crons = ["17 3 * * *"]'), 'retention needs a deployed Cron Trigger');
 

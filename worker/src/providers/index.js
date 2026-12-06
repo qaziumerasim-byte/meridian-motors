@@ -1,5 +1,4 @@
 import { ProviderError } from '../errors.js';
-import { callGemini } from './gemini.js';
 import { callWorkersAi } from './workers-ai.js';
 import { parseModelJson } from './json.js';
 
@@ -8,35 +7,38 @@ function validated(text, validate) {
   return validate ? validate(parsed) : parsed;
 }
 
+/* QUA uses Cloudflare Workers AI only. Gemini and any other provider that could
+   create paid usage are disabled by policy; there is no automatic fallback to a
+   paid service. If Workers AI is unavailable or fails, the request fails closed
+   and the browser keeps its deterministic tools. */
 export async function generateText(env, config, input, deps = {}, validate) {
-  const failures = [];
-
-  if (config.geminiKey) {
-    try {
-      const text = await callGemini(config, input, deps);
-      return { provider: 'gemini', data: validated(text, validate) };
-    } catch (error) {
-      failures.push(error && error.code || 'GEMINI_ERROR');
-    }
+  if (!config.hasWorkersAi) {
+    throw new ProviderError('gateway', 'NO_PROVIDER', 'No free AI provider is configured.');
   }
-
-  if (config.hasWorkersAi) {
-    try {
-      const text = await callWorkersAi(env, config, input);
-      return { provider: 'workers-ai', data: validated(text, validate) };
-    } catch (error) {
-      failures.push(error && error.code || 'WORKERS_AI_ERROR');
-    }
+  try {
+    const text = await callWorkersAi(env, config, input);
+    return { provider: 'workers-ai', data: validated(text, validate) };
+  } catch (error) {
+    throw new ProviderError(
+      'workers-ai',
+      (error && error.code) || 'WORKERS_AI_ERROR',
+      'Workers AI could not answer.'
+    );
   }
-
-  throw new ProviderError(
-    'gateway',
-    'ALL_PROVIDERS_FAILED',
-    'No AI provider could answer.' + (failures.length ? ' (' + failures.join(', ') + ')' : '')
-  );
 }
 
-export async function generateVision(config, input, deps = {}, validate) {
-  const text = await callGemini(config, input, deps);
-  return { provider: 'gemini', data: validated(text, validate) };
+export async function generateVision(env, config, input, deps = {}, validate) {
+  if (!config.hasWorkersAi) {
+    throw new ProviderError('gateway', 'NO_PROVIDER', 'No free AI provider is configured.');
+  }
+  try {
+    const text = await callWorkersAi(env, config, Object.assign({}, input, { vision: true }));
+    return { provider: 'workers-ai', data: validated(text, validate) };
+  } catch (error) {
+    throw new ProviderError(
+      'workers-ai',
+      (error && error.code) || 'WORKERS_AI_ERROR',
+      'Workers AI could not answer.'
+    );
+  }
 }

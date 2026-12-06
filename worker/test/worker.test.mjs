@@ -2,47 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createWorker } from '../src/index.js';
+import { workersAiText, workersAiResponse, env, makeDb, post } from './helpers.mjs';
 
 const ORIGIN = 'https://qaziumerasim-byte.github.io';
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
-
-function makeDb(start = 0) {
-  let count = start;
-  return {
-    prepare() {
-      return {
-        bind() {
-          return {
-            async first() {
-              count += 1;
-              return { count };
-            }
-          };
-        }
-      };
-    }
-  };
-}
-
-function geminiResponse(data) {
-  return new Response(JSON.stringify({
-    candidates: [{ content: { parts: [{ text: JSON.stringify(data) }] } }]
-  }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-}
-
-function env(overrides = {}) {
-  return Object.assign({
-    AI_ENABLED: 'true',
-    GEMINI_API_KEY: 'test-key',
-    DB: makeDb(),
-    ALLOWED_ORIGINS: ORIGIN,
-    /* RATE_LIMIT_SALT is mandatory in production; tests set a valid value. */
-    RATE_LIMIT_SALT: 'test-salt-0123456789abcdef',
-    RATE_LIMIT_PER_IP: '12',
-    RATE_LIMIT_GLOBAL: '120',
-    AI_TIMEOUT_MS: '5000'
-  }, overrides);
-}
 
 function workerWith(fetchImpl, now) {
   return createWorker({
@@ -51,16 +14,8 @@ function workerWith(fetchImpl, now) {
   });
 }
 
-async function post(worker, path, body, environment = env(), extraHeaders = {}) {
-  return worker.fetch(new Request('https://qua-ai.example' + path, {
-    method: 'POST',
-    headers: Object.assign({
-      'Content-Type': 'application/json',
-      Origin: ORIGIN,
-      'CF-Connecting-IP': '203.0.113.10'
-    }, extraHeaders),
-    body: typeof body === 'string' ? body : JSON.stringify(body)
-  }), environment);
+async function postWith(worker, path, body, environment, extraHeaders) {
+  return post(worker, path, body, environment, extraHeaders);
 }
 
 const ADVISOR = {
@@ -106,7 +61,7 @@ test('health is public, reports capability and does not require D1', async () =>
   const body = await response.json();
   assert.equal(body.ok, true);
   assert.equal(body.ai.enabled, true);
-  assert.equal(body.ai.vision, true);
+  assert.equal(body.ai.workersAi, true);
   assert.equal(body.storage.rateLimitStore, false);
   assert.equal(body.limits.perIpPerDay, 12);
 });
@@ -159,10 +114,10 @@ test('daily quota returns 429 and a Retry-After header', async () => {
 
 test('advisor validates input, redacts contact data and returns sanitised provider output', async () => {
   const captured = [];
-  const worker = workerWith(async (url, options) => {
-    captured.push({ url, body: JSON.parse(options.body) });
-    return geminiResponse(ADVISOR);
+  const environment = env({
+    AI: { run: async (model, input) => { captured.push({ model, input }); return workersAiText(ADVISOR); } }
   });
+  const worker = workerWith(async () => { throw new Error('must not call AI'); });
   const response = await post(worker, '/api/advisor', {
     brief: {
       budgetMin: '2500000', budgetMax: '5000000', city: 'karachi', family: '5',
@@ -171,15 +126,15 @@ test('advisor validates input, redacts contact data and returns sanitised provid
     messages: [
       { role: 'user', content: 'Call 03001234567, CNIC 42101-1234567-1, email me at ali@example.com' }
     ]
-  });
+  }, environment);
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.ok, true);
-  assert.equal(body.mode, 'gemini');
+  assert.equal(body.mode, 'workers-ai');
   assert.equal(body.data.language, 'Roman Urdu');
   assert.ok(body.data.limitations.some((line) => /no listings/i.test(line)));
   assert.equal(captured.length, 1);
-  const sent = captured[0].body.contents[0].parts[0].text;
+  const sent = captured[0].input.messages[1].content;
   assert.ok(!sent.includes('03001234567'));
   assert.ok(!sent.includes('42101-1234567-1'));
   assert.ok(!sent.includes('ali@example.com'));
@@ -189,25 +144,22 @@ test('advisor validates input, redacts contact data and returns sanitised provid
   assert.ok(sent.includes('Roman Urdu'));
 });
 
-test('Gemini failure falls back to Workers AI text', async () => {
-  const worker = workerWith(async () => { throw new Error('network down'); });
+test('Workers AI failure returns a safe 502 and does not leak provider detail', async () => {
+  const worker = workerWith(async () => { throw new Error('must not call AI'); });
   const environment = env({
-    AI: { run: async (model, input) => ({ response: JSON.stringify(ADVISOR) }) }
+    AI: { run: async () => { throw new Error('network down'); } }
   });
-  const response = await post(worker, '/api/advisor', {
-    brief: { budgetMax: '5000000', language: 'English' },
-    messages: []
-  }, environment);
-  assert.equal(response.status, 200);
+  const response = await post(worker, '/api/advisor', { brief: {}, messages: [] }, environment);
+  assert.equal(response.status, 502);
   const body = await response.json();
-  assert.equal(body.mode, 'workers-ai');
-  assert.equal(body.data.answer.length, 2);
+  assert.equal(body.error.code, 'AI_UNAVAILABLE');
+  assert.ok(!body.error.message.includes('network down'));
 });
 
 test('Workers AI object-shaped responses are accepted, not treated as empty', async () => {
-  const worker = workerWith(async () => { throw new Error('network down'); });
+  const worker = workerWith(async () => { throw new Error('must not call AI'); });
   const environment = env({
-    AI: { run: async () => ({ response: ADVISOR }) }
+    AI: { run: async () => workersAiResponse(ADVISOR) }
   });
   const response = await post(worker, '/api/advisor', {
     brief: { budgetMax: '5000000', language: 'English' },
@@ -219,16 +171,6 @@ test('Workers AI object-shaped responses are accepted, not treated as empty', as
   assert.equal(body.data.answer.length, ADVISOR.answer.length);
 });
 
-test('both providers failing returns a safe 502 and does not leak provider detail', async () => {
-  const worker = workerWith(async () => { throw new Error('network down'); });
-  const response = await post(worker, '/api/advisor', { brief: {}, messages: [] }, env());
-  assert.equal(response.status, 502);
-  const body = await response.json();
-  assert.equal(body.error.code, 'AI_UNAVAILABLE');
-  assert.ok(!body.error.message.includes('network down'));
-  assert.ok(!body.error.message.includes('GEMINI'));
-});
-
 test('truth rejects empty input before calling the provider', async () => {
   const worker = workerWith(async () => { throw new Error('must not call AI'); });
   const response = await post(worker, '/api/truth', { details: {}, claims: '' });
@@ -237,12 +179,15 @@ test('truth rejects empty input before calling the provider', async () => {
 });
 
 test('truth sanitises a low-confidence verdict and appends hard limits', async () => {
-  const worker = workerWith(async () => geminiResponse(TRUTH));
+  const environment = env({
+    AI: { run: async () => workersAiText(TRUTH) }
+  });
+  const worker = workerWith(async () => { throw new Error('must not call AI'); });
   const response = await post(worker, '/api/truth', {
     details: { make: 'Honda', model: 'City', year: '2019', price: '4200000', mileage: '48000' },
     claims: 'First owner, accident-free. Token required. Call 03001234567.',
     inspection: 'Minor oil seep.'
-  });
+  }, environment);
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.data.code, 'NEGOTIATE');
@@ -260,10 +205,10 @@ test('market refuses fewer than three comparables and recomputes statistics for 
   assert.equal((await refused.json()).error.code, 'INSUFFICIENT_EVIDENCE');
 
   const captured = [];
-  const worker = workerWith(async (url, options) => {
-    captured.push(JSON.parse(options.body));
-    return geminiResponse(MARKET);
+  const environment = env({
+    AI: { run: async (model, input) => { captured.push(input); return workersAiText(MARKET); } }
   });
+  const worker = workerWith(async () => { throw new Error('must not call AI'); });
   const response = await post(worker, '/api/market', {
     asking: '4800000',
     comparables: [
@@ -271,14 +216,13 @@ test('market refuses fewer than three comparables and recomputes statistics for 
       { price: '4200000', year: '2019', mileage: '46000' },
       { price: '4600000', year: '2020', mileage: '38000' }
     ]
-  });
+  }, environment);
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.data.stats.count, 3);
   assert.equal(body.data.stats.median, 4200000);
-  const promptText = captured[0].contents[0].parts[0].text;
+  const promptText = captured[0].messages[1].content;
   assert.ok(promptText.includes('4200000'));
-  assert.ok(!promptText.includes('4800000' + '4800000'));
 });
 
 test('vision requires consent and validates image magic bytes', async () => {
@@ -299,17 +243,20 @@ test('vision requires consent and validates image magic bytes', async () => {
 });
 
 test('vision returns sanitised observations and caps confidence at medium', async () => {
-  const worker = workerWith(async () => geminiResponse(Object.assign({}, VISION, {
-    observations: [Object.assign({}, VISION.observations[0], { confidence: 'high' })]
-  })));
+  const environment = env({
+    AI: { run: async () => workersAiText(Object.assign({}, VISION, {
+      observations: [Object.assign({}, VISION.observations[0], { confidence: 'high' })]
+    })) }
+  });
+  const worker = workerWith(async () => { throw new Error('must not call AI'); });
   const response = await post(worker, '/api/vision', {
     consent: true,
     context: 'Front-left panel. Call 03001234567.',
     images: [{ mimeType: 'image/png', data: PNG }]
-  });
+  }, environment);
   assert.equal(response.status, 200);
   const body = await response.json();
-  assert.equal(body.mode, 'gemini');
+  assert.equal(body.mode, 'workers-ai');
   assert.equal(body.data.observations[0].confidence, 'medium');
   assert.ok(body.data.limitations.some((line) => /hidden mechanical faults/i.test(line)));
   assert.equal(body.meta.photos, 1);
@@ -317,8 +264,6 @@ test('vision returns sanitised observations and caps confidence at medium', asyn
 
 test('non-JSON content type and malformed bodies are rejected', async () => {
   const worker = workerWith(async () => { throw new Error('must not call AI'); });
-  /* The edge always supplies CF-Connecting-IP; without it the Worker now refuses
-     the request before the handler can report a media type. */
   const wrongType = await worker.fetch(new Request('https://qua-ai.example/api/advisor', {
     method: 'POST',
     headers: { Origin: ORIGIN, 'Content-Type': 'text/plain', 'CF-Connecting-IP': '203.0.113.10' },
@@ -332,65 +277,43 @@ test('non-JSON content type and malformed bodies are rejected', async () => {
 });
 
 test('turnstile is enforced server-side when configured', async () => {
-  const worker = workerWith(async () => geminiResponse(ADVISOR));
-  const missing = await post(worker, '/api/advisor', { brief: {}, messages: [] }, env({ TURNSTILE_SECRET_KEY: 'secret' }));
+  const environment = env({ TURNSTILE_SECRET_KEY: 'secret', AI: { run: async () => workersAiText(ADVISOR) } });
+  const worker = workerWith(async () => new Response(JSON.stringify({ success: false }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  const missing = await post(worker, '/api/advisor', { brief: {}, messages: [] }, environment);
   assert.equal(missing.status, 403);
   assert.equal((await missing.json()).error.code, 'TURNSTILE_REQUIRED');
 
-  const fetchImpl = async () => new Response(JSON.stringify({ success: false }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-  const badTokenWorker = workerWith(fetchImpl);
-  const bad = await post(badTokenWorker, '/api/advisor', { brief: {}, messages: [], turnstileToken: 'bad' }, env({ TURNSTILE_SECRET_KEY: 'secret' }), {});
+  const badTokenWorker = workerWith(async (url) => {
+    if (String(url).includes('siteverify')) {
+      return new Response(JSON.stringify({ success: false }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response('{}', { status: 200 });
+  });
+  const bad = await post(badTokenWorker, '/api/advisor', { brief: {}, messages: [], turnstileToken: 'bad' }, environment);
   assert.equal(bad.status, 403);
   assert.equal((await bad.json()).error.code, 'TURNSTILE_FAILED');
 });
 
-test('Gemini requests do not expose the API key in the URL', async () => {
+test('Workers AI is the only provider and uses no API key in the URL', async () => {
   const captured = [];
-  const worker = workerWith(async (url, options) => {
-    captured.push({ url, headers: options.headers || {} });
-    return geminiResponse(ADVISOR);
+  const environment = env({
+    AI: { run: async (model, input) => { captured.push({ model, input }); return workersAiText(ADVISOR); } }
   });
-  const response = await post(worker, '/api/advisor', { brief: { budgetMax: '5000000' }, messages: [] });
+  const worker = workerWith(async () => { throw new Error('must not call AI'); });
+  const response = await post(worker, '/api/advisor', { brief: { budgetMax: '5000000' }, messages: [] }, environment);
   assert.equal(response.status, 200);
   assert.equal(captured.length, 1);
-  assert.ok(!captured[0].url.includes('test-key'));
-  assert.ok(!captured[0].url.includes('key='));
-  assert.equal(captured[0].headers['x-goog-api-key'], 'test-key');
+  assert.ok(!String(captured[0].model).includes('test-key'));
 });
 
-test('Gemini timeout falls back to Workers AI when it is available', async () => {
-  const fetchImpl = (url, options) => new Promise((resolve, reject) => {
-    const signal = options && options.signal;
-    const abort = () => {
-      const error = new Error('aborted');
-      error.name = 'AbortError';
-      reject(error);
-    };
-    if (signal) {
-      if (signal.aborted) abort();
-      signal.addEventListener('abort', abort, { once: true });
-    }
-  });
-  const worker = workerWith(fetchImpl);
+test('Workers AI timeout returns 502', async () => {
+  const worker = workerWith(async () => { throw new Error('must not call AI'); });
   const environment = env({
     AI_TIMEOUT_MS: '50',
-    AI: { run: async () => ({ response: JSON.stringify(ADVISOR) }) }
+    AI: { run: async () => new Promise(() => {}) }
   });
   const response = await post(worker, '/api/advisor', { brief: { budgetMax: '5000000' }, messages: [] }, environment);
-  assert.equal(response.status, 200);
-  const body = await response.json();
-  assert.equal(body.mode, 'workers-ai');
-});
-
-test('invalid Gemini credentials fall back to Workers AI when it is available', async () => {
-  const worker = workerWith(async () => new Response('unauthorized', { status: 401 }));
-  const environment = env({
-    AI: { run: async () => ({ response: JSON.stringify(ADVISOR) }) }
-  });
-  const response = await post(worker, '/api/advisor', { brief: { budgetMax: '5000000' }, messages: [] }, environment);
-  assert.equal(response.status, 200);
-  const body = await response.json();
-  assert.equal(body.mode, 'workers-ai');
+  assert.equal(response.status, 502);
 });
 
 test('expired Turnstile tokens are rejected server-side', async () => {

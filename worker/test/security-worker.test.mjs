@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { createWorker } from '../src/index.js';
 import { readConfig } from '../src/config.js';
-import { buildDb, env, post, geminiResponse, makeDb, trackingDb } from './helpers.mjs';
+import { buildDb, env, post, workersAiText, makeDb, trackingDb } from './helpers.mjs';
 import { enforceRateLimit, pruneRateLimits, retentionCutoffDay } from '../src/rate-limit.js';
 
 const ORIGIN = 'https://qaziumerasim-byte.github.io';
@@ -62,11 +62,12 @@ test('a short RATE_LIMIT_SALT is rejected as invalid configuration', async () =>
 });
 
 test('a valid RATE_LIMIT_SALT still meters requests', async () => {
-  const worker = workerWith(async () => geminiResponse(ADVISOR));
-  const ok = await post(worker, '/api/advisor', { brief: {}, messages: [] }, env({ RATE_LIMIT_SALT: 'a'.repeat(32) }));
+  const environment = env({ RATE_LIMIT_SALT: 'a'.repeat(32), AI: { run: async () => workersAiText(ADVISOR) } });
+  const worker = workerWith(async () => { throw new Error('must not call AI'); });
+  const ok = await post(worker, '/api/advisor', { brief: {}, messages: [] }, environment);
   assert.equal(ok.status, 200);
 
-  const full = await post(worker, '/api/advisor', { brief: {}, messages: [] }, env({ DB: makeDb(500), RATE_LIMIT_SALT: 'a'.repeat(32) }));
+  const full = await post(worker, '/api/advisor', { brief: {}, messages: [] }, env({ DB: makeDb(500), RATE_LIMIT_SALT: 'a'.repeat(32), AI: { run: async () => workersAiText(ADVISOR) } }));
   assert.equal(full.status, 429);
 });
 
@@ -125,6 +126,7 @@ test('turnstile: a token minted for another action is rejected', async () => {
 });
 
 test('turnstile: a matching action is accepted and the provider is called once', async () => {
+  let providerCalls = 0;
   const seen = [];
   const fetchImpl = async (url) => {
     const href = String(url);
@@ -132,19 +134,23 @@ test('turnstile: a matching action is accepted and the provider is called once',
     if (href.includes('siteverify')) {
       return new Response(JSON.stringify({ success: true, action: 'truth' }), { status: 200 });
     }
-    return geminiResponse(TRUTH);
+    return new Response('{}', { status: 200 });
   };
+  const environment = env({
+    TURNSTILE_SECRET_KEY: 'secret',
+    AI: { run: async () => { providerCalls += 1; return workersAiText(TRUTH); } }
+  });
   const worker = workerWith(fetchImpl);
   const response = await post(worker, '/api/truth', {
     details: { make: 'Honda' },
     claims: 'First owner.',
     turnstileToken: 'token'
-  }, env({ TURNSTILE_SECRET_KEY: 'secret' }));
+  }, environment);
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.data.code, 'NEGOTIATE');
   assert.equal(seen.filter((href) => href.includes('siteverify')).length, 1);
-  assert.equal(seen.filter((href) => href.includes('generativelanguage')).length, 1);
+  assert.equal(providerCalls, 1);
 });
 
 test('turnstile: an unreachable verifier fails closed with 503 and no detail', async () => {
@@ -197,11 +203,12 @@ test('budget: a verified request charges per-IP and global exactly once', async 
   const db = trackingDb();
   const fetchImpl = async (url) => (String(url).includes('siteverify')
     ? new Response(JSON.stringify({ success: true, action: 'advisor' }), { status: 200 })
-    : geminiResponse(ADVISOR));
+    : new Response('{}', { status: 200 }));
+  const environment = env({ DB: db, TURNSTILE_SECRET_KEY: 'secret', AI: { run: async () => workersAiText(ADVISOR) } });
   const worker = workerWith(fetchImpl);
   const response = await post(worker, '/api/advisor', {
     brief: { budgetMax: '5000000' }, messages: [], turnstileToken: 'good'
-  }, env({ DB: db, TURNSTILE_SECRET_KEY: 'secret' }));
+  }, environment);
   assert.equal(response.status, 200);
   assert.equal(db.buckets.get('global'), 1);
   const ipCharges = [...db.buckets.keys()].filter((bucket) => bucket.startsWith('ip:'));
@@ -229,13 +236,16 @@ test('budget: an exhausted global budget returns 429 and never calls the provide
     if (String(url).includes('siteverify')) {
       return new Response(JSON.stringify({ success: true, action: 'advisor' }), { status: 200 });
     }
-    providerCalls += 1;
-    return geminiResponse(ADVISOR);
+    return new Response('{}', { status: 200 });
   };
+  const environment = env({
+    DB: db, TURNSTILE_SECRET_KEY: 'secret', RATE_LIMIT_PRE_PER_IP: '500', RATE_LIMIT_GLOBAL: '120',
+    AI: { run: async () => { providerCalls += 1; return workersAiText(ADVISOR); } }
+  });
   const worker = workerWith(fetchImpl);
   const response = await post(worker, '/api/advisor', {
     brief: { budgetMax: '5000000' }, messages: [], turnstileToken: 'good'
-  }, env({ DB: db, TURNSTILE_SECRET_KEY: 'secret', RATE_LIMIT_PRE_PER_IP: '500', RATE_LIMIT_GLOBAL: '120' }));
+  }, environment);
 
   assert.equal(response.status, 429);
   assert.equal((await response.json()).error.code, 'RATE_LIMITED');
@@ -251,12 +261,12 @@ test('budget: an exhausted per-IP budget returns 429 on the next verified reques
     if (String(url).includes('siteverify')) {
       return new Response(JSON.stringify({ success: true }), { status: 200 });
     }
-    providerCalls += 1;
-    return geminiResponse(ADVISOR);
+    return new Response('{}', { status: 200 });
   };
   const worker = workerWith(fetchImpl);
   const environment = env({
-    DB: db, TURNSTILE_SECRET_KEY: 'secret', RATE_LIMIT_PER_IP: '1', RATE_LIMIT_PRE_PER_IP: '30'
+    DB: db, TURNSTILE_SECRET_KEY: 'secret', RATE_LIMIT_PER_IP: '1', RATE_LIMIT_PRE_PER_IP: '30',
+    AI: { run: async () => { providerCalls += 1; return workersAiText(ADVISOR); } }
   });
 
   const first = await post(worker, '/api/advisor', { brief: { budgetMax: '5000000' }, messages: [], turnstileToken: 'one' }, environment);

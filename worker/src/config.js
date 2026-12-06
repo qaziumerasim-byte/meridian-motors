@@ -28,10 +28,14 @@ export function readConfig(env = {}) {
   return {
     aiEnabled: String(env.AI_ENABLED) === 'true' && String(env.AI_KILL_SWITCH) !== 'true',
     killSwitch: String(env.AI_KILL_SWITCH) === 'true',
+    /* Gemini is disabled as a production provider (zero-cost policy). The key,
+       if present, is retained but never used and never exposed. */
     geminiKey: env.GEMINI_API_KEY || '',
+    geminiDisabled: true,
     turnstileSecret: env.TURNSTILE_SECRET_KEY || '',
     geminiModel: String(env.GEMINI_MODEL || 'gemini-3.5-flash-lite'),
     workersAiModel: String(env.WORKERS_AI_MODEL || '@cf/meta/llama-3.1-8b-instruct-fast'),
+    workersAiVisionModel: String(env.WORKERS_AI_VISION_MODEL || '@cf/meta/llama-3.2-11b-vision-instruct'),
     hasWorkersAi: Boolean(env.AI && typeof env.AI.run === 'function'),
     allowedOrigins: origins,
     perIpLimit,

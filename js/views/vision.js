@@ -181,7 +181,7 @@ export function VisionPage() {
               ),
               h('div', { className: 'consent' },
                 h(Checkbox, { checked: consent, onChange: setConsent },
-                  'I understand that if AI is connected, these photos are sent to the QUA Worker and Google’s Gemini free tier, may be used by Google to improve its products, and are not stored by QUA. I will blur number plates, faces and documents.'
+                  'I understand that if AI is connected, these photos are sent to the QUA Worker and Cloudflare Workers AI (free tier), processed on Cloudflare’s edge, and are not stored by QUA. I will blur number plates, faces and documents.'
                 )
               ),
               h('div', { className: 'dropzone' }, SLOTS.map((slot) => {

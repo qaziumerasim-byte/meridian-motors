@@ -168,13 +168,13 @@ export async function handleVision(request, env, config, deps) {
   await deps.charge();
   const prompt = visionPrompt({ context });
   const result = await generateVision(
-    config,
-    Object.assign({ maxTokens: 1400, temperature: 0.2, images }, prompt),
+    env, config,
+    Object.assign({ maxTokens: 1400, temperature: 0.2, images, vision: true }, prompt),
     deps,
     visionShape
   );
   return {
-    mode: 'gemini',
+    mode: result.provider,
     data: result.data,
     meta: { photos: images.length }
   };
@@ -189,9 +189,10 @@ export function healthPayload(config, env) {
     ai: {
       enabled: config.aiEnabled,
       killSwitch: config.killSwitch,
-      gemini: Boolean(config.geminiKey),
+      /* Gemini is disabled by zero-cost policy: never reported as available. */
+      gemini: false,
       workersAi: config.hasWorkersAi,
-      vision: Boolean(config.geminiKey),
+      vision: config.hasWorkersAi,
       turnstile: Boolean(config.turnstileSecret)
     },
     limits: {

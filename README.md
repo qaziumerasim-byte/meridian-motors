@@ -105,9 +105,10 @@ Cloudflare account or API key.
 ## AI gateway
 
 The Worker exposes `/api/health`, `/api/advisor`, `/api/truth`, `/api/market` and
-`/api/vision`. Gemini is primary, Workers AI is the text fallback, and the
-browser always keeps a deterministic fallback. AI is disabled by default; set
-`AI_ENABLED=true` only after creating the D1 rate-limit table.
+`/api/vision`. Cloudflare Workers AI is the only provider (zero-cost policy);
+there is no paid fallback, and the browser always keeps a deterministic
+fallback. AI is disabled by default; set `AI_ENABLED=true` only after creating
+the D1 rate-limit table.
 
 Follow `worker/README.md`. Never put a key in `index.html`, `js/config.js`, a
 commit, or chat. Use `wrangler secret put`.

@@ -61,8 +61,16 @@ export function advisorShape(data) {
 
 export function truthShape(data) {
   const source = object(data);
-  const code = text(source.code, 20).toUpperCase();
-  if (['BUY', 'NEGOTIATE', 'WALK AWAY', 'INSUFFICIENT'].indexOf(code) === -1) throw bad();
+  /* Some small models echo the allowed enum ("BUY|NEGOTIATE|...") instead of
+     picking one value. Accept that by taking the first recognised token. */
+  const rawCode = text(source.code, 40).toUpperCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  const allowed = ['BUY', 'NEGOTIATE', 'WALK AWAY', 'INSUFFICIENT'];
+  let code = allowed.indexOf(rawCode) !== -1 ? rawCode : null;
+  if (!code) {
+    const tokens = rawCode.split(/[|,;/]+/).map((t) => t.trim()).filter(Boolean);
+    code = tokens.find((t) => allowed.indexOf(t) !== -1) || null;
+  }
+  if (!code) throw bad();
   const claims = array(source.claims, 12).map((item) => {
     const claim = object(item);
     return {

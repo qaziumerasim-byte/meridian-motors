@@ -70,20 +70,32 @@ export function trackingDb(initial = {}) {
 export function env(overrides = {}) {
   return Object.assign({
     AI_ENABLED: 'true',
-    GEMINI_API_KEY: 'test-key',
     DB: makeDb(),
     ALLOWED_ORIGINS: ORIGIN,
     RATE_LIMIT_SALT: TEST_SALT,
     RATE_LIMIT_PER_IP: '12',
     RATE_LIMIT_GLOBAL: '120',
-    AI_TIMEOUT_MS: '5000'
+    AI_TIMEOUT_MS: '5000',
+    /* Workers AI is the only provider; provide a binding by default so routes
+       can run in tests. Override per test as needed. */
+    AI: { run: async () => ({ response: '{}' }) }
   }, overrides);
 }
 
+/* Legacy helper kept for compatibility; Workers AI is now the only provider. */
 export function geminiResponse(data) {
   return new Response(JSON.stringify({
     candidates: [{ content: { parts: [{ text: JSON.stringify(data) }] } }]
   }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+}
+
+/* Emulates a Workers AI binding response. */
+export function workersAiResponse(data) {
+  return { response: data };
+}
+
+export function workersAiText(data) {
+  return { response: JSON.stringify(data) };
 }
 
 export async function post(worker, path, body, environment = env(), extraHeaders = {}) {

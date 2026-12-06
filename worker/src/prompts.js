@@ -45,8 +45,8 @@ Build the brief for the buyer. Use only the details above. Do not name a specifi
 export function truthPrompt({ details, claims, inspection }) {
   const system = BASE + `
 Analyse seller claims and user-provided details. Distinguish a claim from evidence. A negative or missing detail is not proof of fraud.
-Return this shape:
-{"code":"BUY|NEGOTIATE|WALK AWAY|INSUFFICIENT","label":"short label","summary":"one cautious paragraph","confidence":"low|medium","claims":[{"claim":"what was claimed","verify":"what to check","risk":"low|medium|high"}],"flags":[{"label":"warning sign","advice":"what to do","severity":"medium|high|critical"}],"questions":["question for seller"],"negotiation":["point"],"limitations":["limit"]}
+Return this shape (code must be exactly one of BUY, NEGOTIATE, WALK AWAY, INSUFFICIENT - never the list):
+{"code":"BUY","label":"short label","summary":"one cautious paragraph","confidence":"low|medium","claims":[{"claim":"what was claimed","verify":"what to check","risk":"low|medium|high"}],"flags":[{"label":"warning sign","advice":"what to do","severity":"medium|high|critical"}],"questions":["question for seller"],"negotiation":["point"],"limitations":["limit"]}
 Never use high confidence. BUY means only "no warning pattern found; inspect first", never a certification.
 Use 3-6 questions and 2-5 negotiation points. At least 3 limitations.`;
 

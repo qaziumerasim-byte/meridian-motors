@@ -5,19 +5,19 @@ The static site on GitHub Pages keeps working with no AI. This Worker adds four 
 | Route | Method | Purpose |
 | --- | --- | --- |
 | `/api/health` | GET | Public capability check. No secrets, no database needed. |
-| `/api/advisor` | POST | Buying brief. Gemini first, Workers AI text fallback. |
-| `/api/truth` | POST | Seller-claim analysis. Gemini first, Workers AI text fallback. |
-| `/api/market` | POST | Explains a user-supplied comparable sample. Gemini first, Workers AI fallback. |
-| `/api/vision` | POST | Visible-condition observations from 1–3 photos. Gemini only. |
+| `/api/advisor` | POST | Buying brief. Cloudflare Workers AI only (free tier). |
+| `/api/truth` | POST | Seller-claim analysis. Cloudflare Workers AI only (free tier). |
+| `/api/market` | POST | Explains a user-supplied comparable sample. Cloudflare Workers AI only. |
+| `/api/vision` | POST | Visible-condition observations from 1–3 photos. Workers AI vision model (free). |
 
-The browser never receives an API key. The Worker sends only redacted text to Gemini; photos are sent only after the user ticks consent.
+The browser never receives an API key. The Worker sends only redacted text and consented photos to Cloudflare Workers AI on the free tier.
 
 ## What it does not do
 
 - It does not fetch PakWheels or OLX, host listings, scrape prices or claim a live market.
 - It does not store prompts, photos, responses, names, CNICs or raw IPs.
 - It does not certify a car, detect hidden mechanical faults or replace an inspection.
-- It does not guarantee Gemini or Workers AI availability. If both fail, the browser keeps its deterministic tools.
+- It does not guarantee Workers AI availability. If it fails, the browser keeps its deterministic tools.
 
 ## 1. Install and test locally
 
@@ -55,9 +55,11 @@ npx wrangler d1 execute qua-rate-limits --local --file=schema.sql
 Use `wrangler secret` — never put keys in `wrangler.toml`, the repository or chat:
 
 ```bash
-npx wrangler secret put GEMINI_API_KEY
 npx wrangler secret put RATE_LIMIT_SALT
 ```
+
+`GEMINI_API_KEY` is no longer used (Gemini disabled by zero-cost policy). Do not
+set it for new deployments; an existing value is ignored and never exposed.
 
 `RATE_LIMIT_SALT` is **required** and must be at least 16 characters of random data (32+ recommended). It makes the stored IP hashes non-reversible without the secret. There is no built-in fallback: if it is missing or shorter than 16 characters, every AI route fails closed with `503 RATE_LIMIT_UNAVAILABLE` and no provider is called. Generate one with `openssl rand -base64 32` and pipe it directly into `wrangler secret put` without printing it.
 
@@ -130,14 +132,14 @@ As of the QUA 2.0 build, the intended stack fits a **Rs 0/month** budget only at
 
 - Cloudflare Workers free: 100,000 requests/day and a small daily CPU allowance. External fetch wait time is not CPU time, but large vision requests and JSON validation do use CPU.
 - Cloudflare D1 free: more than enough for daily counters.
-- Workers AI free: 10,000 neurons/day. This is a text fallback, not a guarantee.
-- Gemini free tier: request limits vary by model and account. Verify the current limit in Google AI Studio. The Worker caps the whole deployment at `RATE_LIMIT_GLOBAL` (120/day by default), which is deliberately below most free daily quotas so a traffic spike does not create a bill.
+- Workers AI free: 10,000 neurons/day on the Workers FREE plan. Exceeding it returns an error; it never bills. The Worker caps the whole deployment at `RATE_LIMIT_GLOBAL` (60/day by default) with a safety margin far below the free allocation.
+- Gemini is disabled by zero-cost policy. No Gemini key is used or required.
 
 If traffic grows, AI is the first feature that will exceed Rs 0. The site must continue to work with `workerUrl` empty; every AI view already has a deterministic fallback.
 
 Vision is the most CPU-sensitive route. The browser re-encodes each photo to a 1280px JPEG at 0.76 quality and the Worker checks only the image header, but parsing and forwarding three photos can still approach or exceed the free Workers CPU allowance. If Vision times out on the free plan, keep AI disabled, use one photo at a time, or move the Worker to a paid plan. Text routes are much lighter.
 
-Gemini's free tier may use submitted content to improve Google products. The UI says this before consent. If that is unacceptable, leave `workerUrl` empty or use a paid Gemini plan with different data terms.
+Cloudflare Workers AI processes requests on Cloudflare's edge. If that is unacceptable, leave `workerUrl` empty; every AI view keeps its deterministic fallback.
 
 ## 6. Abuse and privacy controls
 
