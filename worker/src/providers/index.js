@@ -33,7 +33,20 @@ export async function generateVision(env, config, input, deps = {}, validate) {
   }
   try {
     const text = await callWorkersAi(env, config, Object.assign({}, input, { vision: true }));
-    return { provider: 'workers-ai', data: validated(text, validate) };
+    try {
+      const data = validated(text, validate);
+      return { provider: 'workers-ai', data };
+    } catch (e) {
+      /* Vision models sometimes answer in prose instead of JSON. Keep the
+         answer usable as a cautious summary rather than failing the request. */
+      return { provider: 'workers-ai', data: {
+        summary: String(text).slice(0, 800),
+        observations: [],
+        cannotAssess: ['The model did not return structured findings.'],
+        questions: [],
+        limitations: ['This is a photo-based observation, not an inspection. Verify in person.']
+      } };
+    }
   } catch (error) {
     throw new ProviderError(
       'workers-ai',

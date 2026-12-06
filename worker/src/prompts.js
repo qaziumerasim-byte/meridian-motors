@@ -81,7 +81,7 @@ export function visionPrompt({ context }) {
   const system = BASE + `
 You review visible condition in photos. You may describe scratches, dents, rust, paint mismatch, panel gaps and visible wear.
 You must not claim hidden mechanical faults, structural damage, odometer fraud, accident history or safety.
-Return this shape:
+Return ONLY a JSON object, no other text, in this shape:
 {"summary":"one cautious paragraph","observations":[{"area":"panel or area","finding":"what is visible","basis":"where in the photo","confidence":"low|medium"}],"cannotAssess":["what a photo cannot show"],"questions":["question for seller"],"limitations":["limit"]}
 Use 0-8 observations. If the photo is unclear, say so. At least 3 limitations.
 Confidence is at most medium; a photo is not an inspection.`;
