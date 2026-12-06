@@ -102,7 +102,7 @@ Check the deployed gateway:
 curl https://qua-ai.<your-subdomain>.workers.dev/api/health
 ```
 
-`ai.enabled` must be `true`, `ai.gemini` must be `true`, and `storage.rateLimitStore` must be `true` before the AI buttons can succeed. `AI_ENABLED=false` is a safe default, not a bug.
+`ai.enabled` must be `true`, `ai.workersAi` must be `true`, and `storage.rateLimitStore` must be `true` before the AI buttons can succeed. `ai.gemini` is always `false` under the zero-cost policy. `AI_ENABLED=false` is a safe default, not a bug.
 
 ## 4a. Turnstile (required before AI is enabled for the public)
 

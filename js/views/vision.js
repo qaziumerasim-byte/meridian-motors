@@ -245,11 +245,11 @@ export function VisionPage() {
                 h('p', null, observation.finding || ''),
                 observation.basis ? h('p', { style: { color: 'var(--gold-2)' } }, 'Basis: ' + observation.basis) : null
               ))) : h(Notice, null, 'No visible issues were reported. That does not mean the car is clean — a photo cannot show hidden damage.'),
-              Array.isArray(result.cannotAssess) && result.cannotAssess.length ? h('Panel', null,
+              Array.isArray(result.cannotAssess) && result.cannotAssess.length ? h(Panel, null,
                 h('span', { className: 'field__label' }, 'Cannot be assessed from photos'),
                 h('ul', { className: 'question-list', style: { marginTop: '8px' } }, result.cannotAssess.map((item) => h('li', { key: item }, item)))
               ) : null,
-              Array.isArray(result.questions) && result.questions.length ? h('Panel', null,
+              Array.isArray(result.questions) && result.questions.length ? h(Panel, null,
                 h('span', { className: 'field__label' }, 'Questions for the seller'),
                 h('ul', { className: 'question-list', style: { marginTop: '8px' } }, result.questions.map((item) => h('li', { key: item }, item)))
               ) : null,
